@@ -1,0 +1,40 @@
+﻿@model StoreFlow.Library.Shared.DTOs.ShoppingCartItemDto
+@{
+    ViewData["Title"] = "Delete ShoppingCartItem";
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+    var resolvedBack = Url.IsLocalUrl(backUrl) ? backUrl : Url.Action("Index");
+}
+<div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Delete ShoppingCartItem</h3>
+            <a href="@resolvedBack" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to List</a>
+        </div>
+        <div class="alert alert-warning rounded-3">Are you sure you want to  this record?</div>
+        <div class="card shadow-sm border-0 rounded-4 mb-3">
+            <div class="card-body p-4">
+                <div class="row g-3">
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.Quantity)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.Quantity)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.UnitPrice)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.UnitPrice)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.CouponCode)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.CouponCode)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.DiscountAmount)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.DiscountAmount)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">ShoppingCart</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.ShoppingCartName)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">Product</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.ProductName)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.LineTotal)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.LineTotal)</div>
+                </div>
+            </div>
+        </div>
+        <form asp-action="Delete" asp-route-returnUrl="@resolvedBack" method="post" class="d-flex gap-2">
+            <input type="hidden" asp-for="ShoppingCartItemId" />
+            <button type="submit" class="btn btn-danger fw-semibold px-4">Confirm Delete</button>
+            <a href="@resolvedBack" class="btn btn-outline-secondary">Back to List</a>
+        </form>
+    </div>
+</div>

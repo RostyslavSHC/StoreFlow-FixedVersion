@@ -1,0 +1,13 @@
+@{ Layout = "_PosLayout"; ViewData["Title"] = "Administration"; }
+<section class="home-hero"><p class="eyebrow">STORE FLOW / STORE OPERATIONS</p><h1>Administration</h1><p class="lead text-muted">Sales, returns, and the people behind your store.</p></section>
+<div class="row g-4">
+    <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Sales" asp-action="Index"><span class="mode-number">01</span><h2 class="h4">Sales &amp; receipts</h2><p>Find original sales, view cashier attribution and payment totals, and request item refunds.</p><span class="mode-link">View sales →</span></a></div>
+    <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Sales" asp-action="Refunds"><span class="mode-number">02</span><h2 class="h4">Refund approvals</h2><p>Review quantities and original tax calculations. Approve refunds and restock eligible items.</p><span class="mode-link">Review refunds →</span></a></div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Staff" asp-action="Index"><span class="mode-number">03</span><h2 class="h4">Staff accounts</h2><p>Create individual cashier and manager logins.</p><span class="mode-link">Manage staff →</span></a></div>
+        <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Products" asp-action="Index"><span class="mode-number">04</span><h2 class="h4">Products</h2><p>Manage prices, unique SKUs, barcodes and product tax rates.</p><span class="mode-link">Manage products →</span></a></div>
+        <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Inventory" asp-action="Index"><span class="mode-number">05</span><h2 class="h4">Inventory</h2><p>Check stock levels, reorder thresholds and inventory adjustments.</p><span class="mode-link">Manage inventory →</span></a></div>
+        <div class="col-md-6 col-xl-4"><a class="mode-card" asp-controller="Home" asp-action="Store" asp-route-admin="true"><span class="mode-number">06</span><h2 class="h4">Online operations</h2><p>Open the existing dashboard for online orders, promotions and customers.</p><span class="mode-link">Open dashboard →</span></a></div>
+    }
+</div>

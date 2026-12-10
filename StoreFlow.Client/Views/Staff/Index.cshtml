@@ -1,0 +1,12 @@
+@model StoreFlow.Client.ViewModels.StaffViewModel
+@{ Layout = "_PosLayout"; ViewData["Title"] = "Staff accounts"; }
+<p class="eyebrow">STORE FLOW / ACCESS MANAGEMENT</p><h1 class="mb-4">Staff accounts</h1>
+<div class="row g-4"><div class="col-lg-7"><section class="pos-panel"><h2 class="h5">Cashiers, managers &amp; administrators</h2><p class="text-muted small">Each person signs in with their own account. The cashier on a sale comes from that login.</p><table class="table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>@foreach (var person in Model.Staff) { <tr><td>@person.DisplayName</td><td>@person.Email</td><td>@person.Role</td></tr> }</tbody></table></section></div>
+<div class="col-lg-5"><section class="pos-panel"><h2 class="h5">Add a staff member</h2><form asp-action="Create" method="post">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+    <label asp-for="NewStaff.DisplayName" class="form-label">Name</label><input asp-for="NewStaff.DisplayName" class="form-control mb-3" required />
+    <label asp-for="NewStaff.Email" class="form-label">Email</label><input asp-for="NewStaff.Email" type="email" class="form-control mb-3" required autocomplete="off" />
+    <label asp-for="NewStaff.Password" class="form-label">Initial password</label><input asp-for="NewStaff.Password" type="password" class="form-control mb-3" required minlength="8" autocomplete="new-password" />
+    <label asp-for="NewStaff.Role" class="form-label">Role</label><select asp-for="NewStaff.Role" class="form-select mb-3"><option>Cashier</option><option>Manager</option></select>
+    <button class="btn btn-dark" type="submit">Create account</button>
+</form></section></div></div>

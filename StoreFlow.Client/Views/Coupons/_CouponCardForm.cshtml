@@ -1,0 +1,93 @@
+﻿@model StoreFlow.Client.ViewModels.CouponFormViewModel
+@{
+    bool isEdit = Model != null && Model.CouponId > 0;
+    string actionName = isEdit ? "Edit" : "Create";
+    string submitLabel = isEdit ? "Save Coupon" : "Create Coupon";
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+    var resolvedBack = Url.IsLocalUrl(backUrl) ? backUrl : Url.Action("Index");
+    var catOptions  = Model?.SelectLists != null && Model.SelectLists.ContainsKey("CategoryId") ? Model.SelectLists["CategoryId"] : Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+    var prodOptions = Model?.SelectLists != null && Model.SelectLists.ContainsKey("ProductId")  ? Model.SelectLists["ProductId"]  : Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-8 col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">@(isEdit ? "Edit Coupon" : "Create Coupon")</h3>
+            <a href="@resolvedBack" class="btn btn-sm btn-outline-secondary">{{iconArrowLeft}} Back to List</a>
+        </div>
+
+        <form asp-action="@actionName" asp-route-returnUrl="@resolvedBack" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="CouponId" />
+            }
+
+            <div class="card shadow-sm border-0 overflow-hidden mb-3" style="border-radius: 0.85rem;">
+                <!-- Dark Top Banner -->
+                <div class="p-3 d-flex justify-content-between align-items-center gap-3" style="background-color: #0f172a; border-bottom: 2px dashed #475569;">
+                    <div class="flex-grow-1">
+                        <label asp-for="Code" class="form-label text-white-50 small mb-1">Promo Code</label>
+                        <input asp-for="Code" class="form-control form-control-sm fw-bold text-uppercase bg-white text-dark" placeholder="e.g. SAVE15" required />
+                        <span asp-validation-for="Code" class="text-warning small"></span>
+                    </div>
+                    <div class="text-end" style="min-width: 175px;">
+                        <label class="form-label text-white-50 small mb-1">Discount</label>
+                        <div class="input-group input-group-sm">
+                            <input asp-for="DiscountValue" type="number" step="0.01" min="0" class="form-control fw-bold text-end" style="color: #b45309;" placeholder="15" required />
+                            <select asp-for="DiscountType" class="form-select fw-bold flex-grow-0 w-auto">
+                                <option value="Percent">% OFF</option>
+                                <option value="Fixed">$ OFF</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="DiscountValue" class="text-warning small"></span>
+                    </div>
+                </div>
+
+                <!-- Card Body -->
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">Eligible Scope</span>
+                        <div class="form-check form-switch m-0">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" checked="@(isEdit ? Model!.IsActive : true)" />
+                            <label asp-for="IsActive" class="form-check-label small fw-semibold text-success">Active</label>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="CategoryId" class="form-label small text-muted mb-1">Category (Optional)</label>
+                            <select asp-for="CategoryId" asp-items="catOptions" class="form-select form-select-sm">
+                                <option value="">-- All Categories --</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="ProductId" class="form-label small text-muted mb-1">Product (Optional)</label>
+                            <select asp-for="ProductId" asp-items="prodOptions" class="form-select form-select-sm">
+                                <option value="">-- All Products --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label small text-muted mb-1">Description</label>
+                        <input asp-for="Description" class="form-control form-control-sm" placeholder="e.g. 15% off eligible items storewide" />
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <label asp-for="ExpiresAt" class="form-label small text-muted mb-0">Expires:</label>
+                        <input asp-for="ExpiresAt" type="date" class="form-control form-control-sm w-auto"
+                               value="@((isEdit && Model!.ExpiresAt.Year > 1900 ? Model.ExpiresAt : DateTime.UtcNow.AddMonths(6)).ToString("yyyy-MM-dd"))" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">@submitLabel</button>
+                <a href="@resolvedBack" class="btn btn-outline-secondary">Back to List</a>
+            </div>
+        </form>
+    </div>
+</div>
+

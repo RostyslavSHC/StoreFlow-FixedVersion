@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>@ViewData["Title"] - StoreFlow</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /><link rel="stylesheet" href="~/css/pos.css" asp-append-version="true" /></head>
+<body>
+<header class="pos-header"><div class="container-fluid px-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <a class="pos-brand" asp-controller="Home" asp-action="Index"><span>SF</span> StoreFlow</a>
+    <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Main navigation">
+        <a asp-controller="Home" asp-action="Index">Home</a><a asp-controller="Home" asp-action="Store">Online Store</a>
+        <a asp-controller="Sales" asp-action="SelfCheckout">Self-Checkout</a><a asp-controller="Sales" asp-action="StaffCheckout">Staff Checkout</a>
+        @if (User.IsInRole("Cashier") || User.IsInRole("Manager") || User.IsInRole("Admin")) { <a asp-controller="Sales" asp-action="Index">Sales &amp; Receipts</a> }
+        @if (User.IsInRole("Manager") || User.IsInRole("Admin")) { <a asp-controller="Home" asp-action="Admin">Administration</a> }
+        @if (User.Identity?.IsAuthenticated == true)
+        { <form asp-controller="Account" asp-action="Logout" method="post" class="m-0"><button type="submit" class="btn btn-sm btn-outline-light">Sign out</button></form> }
+        else { <a class="btn btn-sm btn-light" asp-controller="Account" asp-action="Login">Sign in</a> }
+    </nav>
+</div></header>
+<main class="container-fluid px-3 px-md-4 py-4 pos-main">
+    @if (TempData["Success"] is string success) { <div class="alert alert-success no-print" role="status">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger no-print" role="alert">@error</div> }
+    @RenderBody()
+</main>
+<footer class="pos-footer no-print">StoreFlow · In-store sales and retail management · CAD</footer>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body></html>

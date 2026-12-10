@@ -1,0 +1,123 @@
+@model IEnumerable<StoreFlow.Library.Shared.DTOs.ShoppingCartDto>
+@{
+    ViewData["Title"] = "My Cart";
+    var items = ViewBag.CartItems as IEnumerable<StoreFlow.Library.Shared.DTOs.ShoppingCartItemDto> ?? Enumerable.Empty<StoreFlow.Library.Shared.DTOs.ShoppingCartItemDto>();
+    var grossTotal = items.Sum(x => x.Quantity * x.UnitPrice);
+    var totalDiscount = items.Sum(x => x.DiscountAmount);
+    var subTotal = grossTotal - totalDiscount;
+    var tax = Math.Round(subTotal * 0.13m, 2);
+    var total = subTotal + tax;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="fw-bold mb-0">My Shopping Cart</h1>
+    <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary">Continue Shopping</a>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+@if (!items.Any())
+{
+    <div class="alert alert-info">Your shopping cart is currently empty. <a asp-controller="Products" asp-action="Index">Browse products</a> to add items!</div>
+}
+else
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Discount</th>
+                        <th>Line Total</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in items)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.ProductName</div>
+                            @if (!string.IsNullOrWhiteSpace(item.CouponCode))
+                            {
+                                if (item.CouponCode.StartsWith("DEAL:", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">@item.CouponCode</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success border">Coupon: @item.CouponCode</span>
+                                }
+                            }
+                        </td>
+                        <td>
+                            <form asp-controller="ShoppingCartItems" asp-action="UpdateQty" method="post" class="d-inline-flex align-items-center m-0">
+                                <input type="hidden" name="id" value="@item.ShoppingCartItemId" />
+                                <div class="input-group input-group-sm" style="width: 112px;">
+                                    <button type="button" class="btn btn-outline-secondary" disabled="@(item.Quantity <= 1)"
+                                            onclick="var f=this.closest('form');var i=f.querySelector('input[name=quantity]');if(parseInt(i.value)>1){i.value=parseInt(i.value)-1;f.submit();}">-</button>
+                                    <input type="number" name="quantity" value="@item.Quantity" min="1" class="form-control text-center px-1"
+                                           onchange="if(parseInt(this.value)>=1)this.form.submit();" />
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            onclick="var f=this.closest('form');var i=f.querySelector('input[name=quantity]');i.value=parseInt(i.value)+1;f.submit();">+</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td>@item.UnitPrice.ToString("C")</td>
+                        <td class="text-success">@(item.DiscountAmount > 0 ? $"-{item.DiscountAmount:C}" : "-")</td>
+                        <td class="fw-semibold">@(((item.Quantity * item.UnitPrice) - item.DiscountAmount).ToString("C"))</td>
+                        <td class="text-end">
+                            <form asp-controller="ShoppingCartItems" asp-action="RemoveItem" method="post" class="d-inline m-0">
+                                <input type="hidden" name="id" value="@item.ShoppingCartItemId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3 justify-content-end">
+        <div class="col-md-5 col-lg-4">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body">
+                    <label class="form-label fw-semibold small">Have a Promo Code?</label>
+                    <form asp-action="ApplyCoupon" method="post" class="input-group input-group-sm">
+                        <input type="text" name="couponCode" class="form-control text-uppercase" placeholder="e.g. SAVE15, TECH20" />
+                        <button type="submit" class="btn btn-outline-primary">Apply</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-1"><span>Items Subtotal:</span><span>@grossTotal.ToString("C")</span></div>
+                    @if (totalDiscount > 0)
+                    {
+                        <div class="d-flex justify-content-between text-success mb-1"><span>Deal &amp; Coupon Savings:</span><span>-@totalDiscount.ToString("C")</span></div>
+                    }
+                    <div class="d-flex justify-content-between mb-2"><span>Tax (13%):</span><span>@tax.ToString("C")</span></div>
+                    <hr />
+                    <div class="d-flex justify-content-between fs-5 mb-3"><span>Order Total:</span><strong>@total.ToString("C")</strong></div>
+                    <form asp-action="Checkout" method="post">
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Check Out (Online Order)</button>
+                    </form>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="border-top mt-3 pt-3">
+                            <div class="small text-muted fw-semibold mb-1">In-Store POS Register</div>
+                            <a asp-controller="Sales" asp-action="StaffCheckout" class="btn btn-dark w-100 fw-semibold">Open Staff Checkout</a>
+                            <small class="text-muted">Start an in-store sale with cashier login, payment and a receipt.</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+

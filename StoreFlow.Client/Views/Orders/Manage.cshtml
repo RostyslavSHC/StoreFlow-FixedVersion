@@ -1,0 +1,188 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.OrderDto>
+@{
+    ViewData["Title"] = "Manage Store Orders";
+    var allOrders      = ViewBag.AllOrders as List<StoreFlow.Library.Shared.DTOs.OrderDto> ?? Model.ToList();
+    var activeStage    = (string)(ViewBag.OrderStatus ?? "All");
+
+    int totalCount     = allOrders.Count;
+    decimal grossRev   = allOrders.Where(o => o.Status != "Cancelled" && o.Status != "Returned").Sum(o => o.TotalAmount);
+    int pendingCount   = allOrders.Count(o => o.Status == "Pending");
+    int backOrderCount = allOrders.Count(o => o.Status == "BackOrder");
+    int inTransitCount = allOrders.Count(o => o.Status == "Packaging" || o.Status == "Shipped");
+    int deliveredCount = allOrders.Count(o => o.Status == "Delivered");
+    var stages         = new[] { "All", "Pending", "Packaging", "BackOrder", "Shipped", "Delivered", "ReturnRequested", "Returned", "Cancelled" };
+    var manageReturnUrl = Url.Action("Manage", "Orders", new { orderStatus = activeStage });
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="fw-bold mb-0">Order Fulfillment &amp; Pipeline</h1>
+        <small class="text-muted">All customer orders across every fulfillment stage</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Inventory" asp-action="Index" class="btn btn-sm btn-outline-primary">Inventory &amp; Restock</a>
+        <a asp-controller="Orders" asp-action="Index" class="btn btn-sm btn-outline-secondary">My Personal Orders</a>
+        <a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-dark">&larr; Back to Admin Dashboard</a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-warning border-warning">@TempData["Error"]</div> }
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-primary shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Total Store Orders</div>
+            <div class="fs-4 fw-bold text-primary">@totalCount</div>
+            <div class="small text-muted">Gross: @grossRev.ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-warning shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Pending Approval</div>
+            <div class="fs-4 fw-bold text-warning">@pendingCount</div>
+            <a asp-action="Manage" asp-route-orderStatus="Pending" class="small">Filter Pending &rarr;</a>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-danger shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">BackOrder (Stock Short)</div>
+            <div class="fs-4 fw-bold text-danger">@backOrderCount</div>
+            <a asp-action="Manage" asp-route-orderStatus="BackOrder" class="small text-danger">Review BackOrders &rarr;</a>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-success shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">In-Transit &amp; Delivered</div>
+            <div class="fs-4 fw-bold text-success">@(inTransitCount + deliveredCount)</div>
+            <a asp-action="Manage" asp-route-orderStatus="Delivered" class="small">Filter Delivered &rarr;</a>
+        </div></div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group flex-wrap" role="group" aria-label="Order process stages">
+        @foreach (var st in stages)
+        {
+            int count = st == "All" ? allOrders.Count : allOrders.Count(o => string.Equals(o.Status, st, StringComparison.OrdinalIgnoreCase));
+            bool isActive = string.Equals(activeStage, st, StringComparison.OrdinalIgnoreCase);
+            var pillBadge = st == "BackOrder" && count > 0 ? "bg-danger text-white" : (isActive ? "bg-light text-dark" : "bg-secondary");
+            <a asp-controller="Orders" asp-action="Manage" asp-route-orderStatus="@st"
+               class="btn @(isActive ? "btn-dark fw-semibold" : "btn-outline-secondary")">
+                @st <span class="badge @pillBadge ms-1">@count</span>
+            </a>
+        }
+    </div>
+
+    <form id="bulkOrdersForm" asp-action="BulkSetStage" method="post" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="currentFilter" value="@activeStage" />
+        <button type="submit" class="btn btn-sm btn-primary fw-semibold">Advance Selected &rarr;</button>
+    </form>
+</div>
+
+<div class="card shadow-sm border-0"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 36px;"><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.order-chk').forEach(c => c.checked = this.checked);" /></th>
+                <th>Order #</th>
+                <th>Customer</th>
+                <th>Order Date</th>
+                <th>Total</th>
+                <th>Stage</th>
+                <th class="text-end">Fulfillment Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            var badgeClass = item.Status switch
+            {
+                "Delivered"       => "bg-success",
+                "Shipped"         => "bg-primary",
+                "Packaging"       => "bg-info text-dark",
+                "BackOrder"       => "bg-danger",
+                "ReturnRequested" => "bg-warning text-dark",
+                "Returned"        => "bg-secondary",
+                "Cancelled"       => "bg-dark",
+                _                 => "bg-warning text-dark"
+            };
+            var nextStage = item.Status switch
+            {
+                "Pending"   => "Packaging",
+                "Packaging" => "Shipped",
+                "BackOrder" => "Shipped",
+                "Shipped"   => "Delivered",
+                _           => null
+            };
+            <tr>
+                <td><input type="checkbox" class="form-check-input order-chk" name="orderIds" value="@item.OrderId" form="bulkOrdersForm" /></td>
+                <td>
+                    <div class="fw-semibold">@item.OrderNumber</div>
+                    @if (!string.IsNullOrWhiteSpace(item.ReturnReason))
+                    {
+                        <div class="small text-muted">Reason: @item.ReturnReason</div>
+                    }
+                </td>
+                <td>@(string.IsNullOrWhiteSpace(item.CustomerName) ? $"Customer #{item.CustomerId}" : item.CustomerName)</td>
+                <td>@item.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="fw-semibold">@item.TotalAmount.ToString("C")</td>
+                <td>
+                    <span class="badge @badgeClass">@item.Status</span>
+                    @if (item.Status == "Returned")
+                    {
+                        <div class="mt-1">
+                            @if (item.IsDefectiveReturn)
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Defective</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Restocked</span>
+                            }
+                        </div>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (item.Status == "BackOrder")
+                    {
+                        <form asp-action="RequestRestock" method="post" class="d-inline me-1">
+                            <input type="hidden" name="orderId" value="@item.OrderId" />
+                            <input type="hidden" name="currentFilter" value="@activeStage" />
+                            <button type="submit" class="btn btn-sm btn-warning fw-semibold">Request Restock</button>
+                        </form>
+                    }
+                    @if (item.Status == "ReturnRequested")
+                    {
+                        <form asp-action="ApproveReturn" method="post" class="d-inline me-1">
+                            <input type="hidden" name="orderId" value="@item.OrderId" />
+                            <input type="hidden" name="isDefective" value="false" />
+                            <input type="hidden" name="currentFilter" value="@activeStage" />
+                            <button type="submit" class="btn btn-sm btn-success fw-semibold">Approve &amp; Restock</button>
+                        </form>
+                        <form asp-action="ApproveReturn" method="post" class="d-inline me-1">
+                            <input type="hidden" name="orderId" value="@item.OrderId" />
+                            <input type="hidden" name="isDefective" value="true" />
+                            <input type="hidden" name="currentFilter" value="@activeStage" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Approve (Defective)</button>
+                        </form>
+                    }
+                    @if (nextStage != null)
+                    {
+                        <form asp-action="SetStage" method="post" class="d-inline">
+                            <input type="hidden" name="orderId" value="@item.OrderId" />
+                            <input type="hidden" name="status" value="@nextStage" />
+                            <input type="hidden" name="currentFilter" value="@activeStage" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                @(item.Status == "BackOrder" ? "Retry Ship \u2192" : $"Move to {nextStage} \u2192")
+                            </button>
+                        </form>
+                    }
+                    <a asp-action="Details" asp-route-id="@item.OrderId" asp-route-returnUrl="@manageReturnUrl" class="btn btn-sm btn-outline-secondary ms-1">Details</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+

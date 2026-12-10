@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="StoreFlow.API/StoreFlow.API.csproj" Id="3869aa3a-5aa0-41be-8a83-7b72162aa2ec" />
+  <Project Path="StoreFlow.Client/StoreFlow.Client.csproj" Id="44cdc513-c0dd-4171-9089-e98ff7029217" />
+  <Project Path="StoreFlow.Library.Shared/StoreFlow.Library.Shared.csproj" Id="71a6d5df-5aed-4283-87f0-3f1da573c2b6" />
+  <Project Path="StoreFlow.Tests/StoreFlow.Tests.csproj" />
+</Solution>

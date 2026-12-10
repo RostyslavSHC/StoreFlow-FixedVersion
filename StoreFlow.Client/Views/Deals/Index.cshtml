@@ -1,0 +1,115 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.DealDto>
+@{
+    ViewData["Title"] = "Deals & Promotions";
+    var deals = Model.Where(d => d.IsActive || User.IsInRole("Admin")).OrderBy(d => d.DisplayOrder).ThenByDescending(d => d.DiscountPercent).ToList();
+    var dealsReturnUrl = Url.Action("Index", "Deals");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="fw-bold mb-0">Deals &amp; Promotions</h1>
+        <small class="text-muted">Limited-time department markdowns and seasonal offers</small>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="d-flex gap-2">
+            <a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">&larr; Back to Admin Dashboard</a>
+            <a asp-action="Create" asp-route-returnUrl="@dealsReturnUrl" class="btn btn-sm btn-dark fw-semibold px-3">+ New Deal</a>
+        </div>
+    }
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+@if (!deals.Any())
+{
+    <div class="alert alert-light border text-center p-4">
+        <div class="fw-semibold mb-1">No active deals at the moment.</div>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-sm btn-primary mt-2">Browse All Products</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+    @foreach (var deal in deals)
+    {
+        var theme = (deal.BannerTheme ?? "primary").ToLowerInvariant();
+        var headerBg = theme switch
+        {
+            "danger"  => "background: linear-gradient(135deg, #991b1b, #dc2626);",
+            "warning" => "background: linear-gradient(135deg, #b45309, #f59e0b);",
+            "success" => "background: linear-gradient(135deg, #065f46, #10b981);",
+            "dark"    => "background: linear-gradient(135deg, #0f172a, #334155);",
+            _         => "background: linear-gradient(135deg, #1e3a8a, #2563eb);"
+        };
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm overflow-hidden" style="border-radius: 0.9rem;">
+                <div class="p-3 text-white d-flex justify-content-between align-items-center" style="@headerBg">
+                    <span class="badge bg-white text-dark fw-bold px-2 py-1 text-uppercase">
+                        @(string.IsNullOrWhiteSpace(deal.BadgeText) ? "SPECIAL OFFER" : deal.BadgeText)
+                    </span>
+                    <span class="fs-4 fw-extrabold">@deal.DiscountPercent.ToString("0")% OFF</span>
+                </div>
+
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        @if (deal.IsSeasonal)
+                        {
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Seasonal</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(deal.CategoryName))
+                        {
+                            <span class="badge bg-light text-dark border">@deal.CategoryName</span>
+                        }
+                        else if (deal.ProductId.HasValue)
+                        {
+                            <span class="badge bg-light text-dark border">Featured Item</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark border">Storewide</span>
+                        }
+                        @if (!deal.IsActive)
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </div>
+
+                    <h5 class="fw-bold mb-1">@deal.Title</h5>
+                    <p class="text-muted small mb-4 flex-grow-1">@deal.Subtitle</p>
+
+                    @if (deal.ProductId.HasValue)
+                    {
+                        <a asp-controller="Products" asp-action="Details" asp-route-id="@deal.ProductId" asp-route-returnUrl="@dealsReturnUrl" class="btn btn-dark fw-semibold w-100">
+                            Shop Deal <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg>
+                        </a>
+                    }
+                    else if (deal.CategoryId.HasValue)
+                    {
+                        <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@deal.CategoryId" asp-route-dealsOnly="true" class="btn btn-dark fw-semibold w-100">
+                            Shop @deal.CategoryName Deals <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg>
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Products" asp-action="Index" asp-route-dealsOnly="true" class="btn btn-dark fw-semibold w-100">
+                            Shop All Deals <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg>
+                        </a>
+                    }
+                </div>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="card-footer bg-white border-top d-flex justify-content-end gap-2 py-2">
+                        <a asp-action="Edit" asp-route-id="@deal.DealId" asp-route-returnUrl="@dealsReturnUrl" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@deal.DealId" asp-route-returnUrl="@dealsReturnUrl" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    </div>
+}
+

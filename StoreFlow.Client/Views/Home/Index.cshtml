@@ -1,0 +1,234 @@
+﻿@using StoreFlow.Library.Shared.DTOs
+@{
+    ViewData["Title"] = "Home";
+    var childItems = ViewBag.SubNavChildItems as List<SubCategoryDto> ?? new List<SubCategoryDto>();
+    var spotlights = ViewBag.SpotlightItems   as List<DealDto>  ?? new List<DealDto>();
+    var featured   = ViewBag.FeaturedItems    as List<ProductDto>  ?? new List<ProductDto>();
+}
+
+@if (ViewBag.ShowAdminDashboard == true)
+{
+    @* Bind dashboard collections and capture return URL for detail links *@
+    var recentItems   = ViewBag.RecentItems as IEnumerable<OrderDto> ?? Enumerable.Empty<OrderDto>();
+    var alertItems    = ViewBag.AlertItems  as IEnumerable<InventoryDto>  ?? Enumerable.Empty<InventoryDto>();
+    var dashReturnUrl = Url.Action("Index", "Home", new { admin = true });
+
+    <!-- Dashboard Header & Storefront Preview Link -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="fw-bold mb-0"> Admin Dashboard</h1>
+            <small class="text-muted">CRM insights, inventory health, promotions, and live store operations</small>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">Preview Storefront <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+    </div>
+
+    <!-- Admin Entity Quick-Navigation Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Categories" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">Catalog</span><span class="text-primary"><svg xmlns='http://w3.org' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='12 2 2 7 12 12 22 7 12 2'/><polyline points='2 17 12 22 22 17'/><polyline points='2 12 12 17 22 12'/></svg></span></div><div class="fw-bold">Categories</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Products" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">Catalog</span><span class="text-primary"><svg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/><polyline points='3.27 6.96 12 12.01 20.73 6.96'/><line x1='12' y1='22.08' x2='12' y2='12'/></svg></span></div><div class="fw-bold">Products</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Customers" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">CRM & LTV</span><span class="text-primary"><svg xmlns='http://w3.org' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg></span></div><div class="fw-bold">Customers</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Inventory" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">Admin</span><span class="text-primary"><svg xmlns='http://w3.org' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z'/><path d='M6 18h12'/><path d='M6 14h12'/><rect x='6' y='10' width='12' height='12'/></svg></span></div><div class="fw-bold">Inventory</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Deals" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">Catalog</span><span class="text-primary"><svg xmlns='http://w3.org' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><path d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/></svg></span></div><div class="fw-bold">Deals</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+        <div class="col-6 col-md-4 col-lg-2"><a asp-controller="Coupons" asp-action="Index" class="card border-0 shadow-sm h-100 text-decoration-none text-dark"><div class="card-body p-3 d-flex flex-column justify-content-between"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-secondary border" style="font-size: 0.7rem;">Catalog</span><span class="text-primary"><svg xmlns='http://w3.org' width='22' height='16' viewBox='0 0 28 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><path d='M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z'/><line x1='13' y1='5' x2='13' y2='8'/><line x1='13' y1='11' x2='13' y2='13'/><line x1='13' y1='16' x2='13' y2='19'/></svg></span></div><div class="fw-bold">Coupons</div><div class="small text-primary mt-1">Open <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></div></div></a></div>
+    </div>
+
+    <!-- Storefront & Operations KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card border-success shadow-sm h-100"><div class="card-body"><div class="text-muted small">Gross Revenue</div><div class="fs-4 fw-bold text-success">@(((decimal)(ViewBag.Kpi_0 ?? 0m)).ToString("C"))</div><a asp-controller="Orders" asp-action="Manage" class="small">Manage <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a></div></div></div>
+        <div class="col-md-3"><div class="card border-warning shadow-sm h-100"><div class="card-body"><div class="text-muted small">Pending Orders</div><div class="fs-4 fw-bold text-warning">@(ViewBag.Kpi_1 ?? 0)</div><a asp-controller="Orders" asp-action="Manage" asp-route-orderStatus="Pending" class="small">Manage <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a></div></div></div>
+        <div class="col-md-3"><div class="card border-danger shadow-sm h-100"><div class="card-body"><div class="text-muted small">Low-Stock Alerts</div><div class="fs-4 fw-bold text-danger">@(ViewBag.Kpi_2 ?? 0)</div><a asp-controller="Inventory" asp-action="Index" class="small">Manage <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a></div></div></div>
+        <div class="col-md-3"><div class="card border-primary shadow-sm h-100"><div class="card-body"><div class="text-muted small">Active Products</div><div class="fs-4 fw-bold text-primary">@(ViewBag.Kpi_3 ?? 0)</div><a asp-controller="Products" asp-action="Index" class="small">Manage <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a></div></div></div>
+    </div>
+
+    <!-- Main Operations Split: Recent Activity Table & Low-Stock/System Alerts -->
+    <div class="row g-4 align-items-stretch">
+        <!-- Left Column: Recent Records with Status Filter Pills -->
+        <div class="col-lg-7 d-flex flex-column">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h4 class="mb-0">Recent Orders</h4>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Order status filter">
+                    @foreach (var st in new[] { "All", "Pending", "Packaging", "BackOrder", "Shipped", "Delivered", "ReturnRequested", "Returned" })
+                        {
+                            bool activeSt = string.Equals((string)(ViewBag.OrderStatus ?? "All"), st, StringComparison.OrdinalIgnoreCase);
+                            <a asp-controller="Home" asp-action="Index" asp-route-admin="true" asp-route-orderStatus="@st"
+                               class="btn @(activeSt ? "btn-dark" : "btn-outline-secondary")">@st</a>
+                        }
+                    </div>
+                    <a asp-controller="Orders" asp-action="Manage" class="small">View All <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                </div>
+            </div>
+            <div class="card shadow-sm border-0 flex-grow-1">
+                <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top"><tr><th>OrderNumber</th><th>CustomerName</th><th>TotalAmount</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach (var item in recentItems) { <tr><td>@item.OrderNumber</td><td>@item.CustomerName</td><td>@item.TotalAmount.ToString("C")</td><td><span class="badge @(item.Status == "Approved" || item.Status == "Delivered" ? "bg-success" : "bg-warning text-dark")">@item.Status</span></td><td><a asp-controller="Orders" asp-action="Details" asp-route-id="@item.OrderId" asp-route-returnUrl="@dashReturnUrl" class="btn btn-sm btn-outline-secondary">Details</a></td></tr> }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Operational Alerts Table -->
+        <div class="col-lg-5 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h4 class="mb-0">Low-Stock Watchlist</h4>
+                <a asp-controller="Inventory" asp-action="Index" class="small">View All <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+            </div>
+            <div class="card shadow-sm border-0 flex-grow-1">
+                <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top"><tr><th>ProductName</th><th>Available</th><th>ReorderLevel</th></tr></thead>
+                        <tbody>@foreach (var item in alertItems) { <tr><td>@item.ProductName</td><td>@item.Available</td><td>@item.ReorderLevel</td></tr> }</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+else
+{
+    var orderedSpots  = spotlights.OrderBy(d => d.DisplayOrder).ToList();
+    var heroSpots     = orderedSpots.Where(d => !d.IsSeasonal).ToList();
+    if (heroSpots.Count == 0) { heroSpots = orderedSpots; }
+    var categorySpots = orderedSpots.Where(d => d.ShowOnHome && !d.IsSeasonal && d.CategoryId.HasValue).Take(2).ToList();
+    var seasonalSpots = orderedSpots.Where(d => d.ShowOnHome && d.IsSeasonal).Take(2).ToList();
+    var extraSpots    = orderedSpots
+        .Where(d => d.ShowOnHome && !categorySpots.Contains(d) && !seasonalSpots.Contains(d))
+        .Take(Math.Max(0, 4 - (categorySpots.Count + seasonalSpots.Count)))
+        .ToList();
+
+    @if (heroSpots.Any())
+    {
+        <div id="heroCarousel" class="carousel slide rounded-3 overflow-hidden shadow-sm mb-4" data-bs-ride="carousel">
+            <div class="carousel-inner">
+            @for (int i = 0; i < heroSpots.Count; i++)
+            {
+                var d = heroSpots[i];
+                var theme = string.IsNullOrWhiteSpace(d.BannerTheme) ? "primary" : d.BannerTheme;
+                <div class="carousel-item @(i == 0 ? "active" : "")">
+                    <div class="py-4 py-md-5 px-5 bg-@theme bg-gradient text-white">
+                        <div class="mx-2 mx-md-3">
+                            @if (!string.IsNullOrWhiteSpace(d.BadgeText)) { <span class="badge bg-warning text-dark fw-bold mb-2">@d.BadgeText</span> }
+                            <h1 class="display-6 fw-bold">@d.Title</h1>
+                            <p class="lead mb-3">@d.Subtitle</p>
+                            @if (d.ProductId.HasValue)
+                            {
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@d.ProductId" class="btn btn-light fw-semibold">Shop Now <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@d.CategoryId" asp-route-dealsOnly="true" class="btn btn-light fw-semibold">Shop Now <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            </div>
+            @if (heroSpots.Count > 1)
+            {
+                <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" style="width: 3rem;">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" style="width: 3rem;">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Next</span>
+                </button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="p-4 p-md-5 mb-4 rounded-3 bg-light border">
+            <h1 class="display-6 fw-bold">Welcome to ShopV3</h1>
+            <p class="lead mb-3">Discover top-rated products and daily deals across every department.</p>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-primary btn-lg">Shop Now</a>
+        </div>
+    }
+
+    <div class="row g-3 mb-5">
+        @foreach (var cSpot in categorySpots)
+        {
+            var catId = cSpot.CategoryId!.Value;
+            var subs = childItems.Where(s => s.CategoryId == catId).Take(4).ToList();
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 shadow-sm border-0"><div class="card-body d-flex flex-column">
+                    <h5 class="card-title fw-bold mb-3">@cSpot.Title</h5>
+                    <div class="row g-2 flex-grow-1">
+                    @foreach (var sub in subs)
+                    {
+                        <div class="col-6">
+                            <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@catId" asp-route-subCategoryId="@sub.SubCategoryId" class="text-decoration-none text-dark d-block">
+                                <div class="rounded bg-light border d-flex align-items-center justify-content-center text-muted mb-1" style="height: 84px;"><span class="fw-semibold small text-center px-1">@sub.Name</span></div>
+                                <div class="small text-truncate fw-medium">@sub.Name</div>
+                            </a>
+                        </div>
+                    }
+                    </div>
+                    <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@catId" class="small text-decoration-none fw-semibold mt-3">See all <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                </div></div>
+            </div>
+        }
+        @foreach (var sSpot in seasonalSpots.Concat(extraSpots))
+        {
+            var sTheme = string.IsNullOrWhiteSpace(sSpot.BannerTheme) ? "dark" : sSpot.BannerTheme;
+            var badgeLabel = !string.IsNullOrWhiteSpace(sSpot.BadgeText)
+                ? sSpot.BadgeText
+                : (sSpot.IsSeasonal ? "SEASONAL" : "DEAL");
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold mb-2"
+                            style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; line-height: 1.25;">
+                            @sSpot.Title
+                        </h5>
+                        <div class="rounded bg-@sTheme bg-gradient text-white d-flex flex-column align-items-center justify-content-center text-center p-3 my-2"
+                             style="height: 170px;">
+                            <span class="badge bg-white text-dark fw-bold text-uppercase mb-2" style="font-size: 0.65rem; letter-spacing: 0.04em;">
+                                @badgeLabel
+                            </span>
+                            <div class="fs-3 fw-bold lh-1">@(sSpot.DiscountPercent > 0 ? $"Up to {sSpot.DiscountPercent:0}% Off" : "Featured")</div>
+                            <p class="small mb-0 mt-2 opacity-90"
+                               style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                @sSpot.Subtitle
+                            </p>
+                        </div>
+                        <div class="mt-auto pt-1">
+                            @if (sSpot.ProductId.HasValue)
+                            {
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@sSpot.ProductId" class="small text-decoration-none fw-semibold">Explore <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@sSpot.CategoryId" asp-route-dealsOnly="true" class="small text-decoration-none fw-semibold">Explore <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Featured Products</h3>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-sm btn-outline-primary">View All <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+    </div>
+    <div class="row g-3">
+    @foreach (var p in featured.Take(8))
+    {
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0"><div class="card-body d-flex flex-column">
+                <span class="badge bg-secondary align-self-start mb-2">@p.CategoryName</span>
+                <h5 class="card-title">@p.Name</h5>
+                <p class="card-text text-muted small flex-grow-1">@p.Description</p>
+                <div class="fs-5 fw-bold mb-2">@p.Price.ToString("C")</div>
+                <a asp-controller="Products" asp-action="Details" asp-route-id="@p.ProductId" class="btn btn-sm btn-outline-primary">View Item</a>
+            </div></div>
+        </div>
+    }
+    </div>
+
+}

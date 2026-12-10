@@ -1,0 +1,6 @@
+@StoreFlow.API_HostAddress = http://localhost:5125
+
+GET {{StoreFlow.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

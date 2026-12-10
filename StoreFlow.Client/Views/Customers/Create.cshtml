@@ -1,0 +1,34 @@
+﻿@model StoreFlow.Client.ViewModels.CustomerFormViewModel
+@{
+    ViewData["Title"] = "Create Customer";
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+    var resolvedBack = Url.IsLocalUrl(backUrl) ? backUrl : Url.Action("Index");
+}
+<div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Create Customer</h3>
+            <a href="@resolvedBack" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to List</a>
+        </div>
+        <form asp-action="Create" asp-route-returnUrl="@resolvedBack">
+            <div class="card shadow-sm border-0 rounded-4 mb-3">
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="FirstName" class="form-label small fw-semibold text-muted"></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="LastName" class="form-label small fw-semibold text-muted"></label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="Email" class="form-label small fw-semibold text-muted"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="Phone" class="form-label small fw-semibold text-muted"></label><input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone" class="text-danger small"></span></div>
+                    <div class="col-12"><label asp-for="Address" class="form-label small fw-semibold text-muted"></label><input asp-for="Address" class="form-control" /><span asp-validation-for="Address" class="text-danger small"></span></div>
+                    <div class="col-md-6"><label asp-for="LoyaltyPoints" class="form-label small fw-semibold text-muted"></label><input asp-for="LoyaltyPoints" class="form-control" /><span asp-validation-for="LoyaltyPoints" class="text-danger small"></span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">Create Customer</button>
+                <a href="@resolvedBack" class="btn btn-outline-secondary">Back to List</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} }

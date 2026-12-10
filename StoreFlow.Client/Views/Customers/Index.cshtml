@@ -1,0 +1,178 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.CustomerDto>
+@{
+    ViewData["Title"] = "Customers";
+    var list          = Model.ToList();
+    int totalCount    = list.Count;
+    decimal totalRev  = list.Sum(c => c.TotalSpent);
+    int totalPoints   = list.Sum(c => c.LoyaltyPoints);
+    int repeatBuyers  = list.Count(c => c.TotalOrders >= 2);
+    var custReturnUrl = Url.Action("Index", "Customers");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="fw-bold mb-0">Customers</h1>
+        <small class="text-muted">CRM directory, lifetime spend, and loyalty balances</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">&larr; Back to Admin Dashboard</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" asp-route-returnUrl="@custReturnUrl" class="btn btn-sm btn-dark fw-semibold px-3">+ New Customer</a>
+        }
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-primary shadow-sm h-100"><div class="card-body py-3">
+            <div class="text-muted small">Visible Customers</div>
+            <div class="fs-4 fw-bold text-primary">@totalCount</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-success shadow-sm h-100"><div class="card-body py-3">
+            <div class="text-muted small">Lifetime Revenue</div>
+            <div class="fs-4 fw-bold text-success">@totalRev.ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-info shadow-sm h-100"><div class="card-body py-3">
+            <div class="text-muted small">Total Loyalty Points</div>
+            <div class="fs-4 fw-bold text-info">@totalPoints.ToString("N0") pts</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-warning shadow-sm h-100"><div class="card-body py-3">
+            <div class="text-muted small">Repeat Buyers</div>
+            <div class="fs-4 fw-bold text-warning">@repeatBuyers</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="input-group input-group-sm" style="max-width: 460px;">
+            <span class="input-group-text bg-white border-end-0 text-muted"><svg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg></span>
+            <input type="text" id="customerSearch" class="form-control border-start-0"
+                   placeholder="Search by name, email, phone, address, or role..." oninput="filterCustomers()" />
+            <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('customerSearch').value='';filterCustomers();">Clear</button>
+        </div>
+        <span class="small text-muted" id="customerVisibleCount">Showing @totalCount of @totalCount customers</span>
+    </div>
+</div>
+
+<div id="customerCardList" class="d-flex flex-column gap-2">
+@foreach (var item in list)
+{
+    var fullName = $"{item.FirstName} {item.LastName}".Trim();
+    var initials = ((item.FirstName?.Length > 0 ? item.FirstName[0].ToString() : "") + (item.LastName?.Length > 0 ? item.LastName[0].ToString() : "")).ToUpperInvariant();
+    if (string.IsNullOrWhiteSpace(initials)) { initials = "C"; }
+
+    bool isAdminAcct = (!string.IsNullOrWhiteSpace(item.Email) && item.Email.StartsWith("admin@", StringComparison.OrdinalIgnoreCase))
+        || string.Equals(item.FirstName, "Admin", StringComparison.OrdinalIgnoreCase);
+
+    var searchBlob = $"{fullName} {item.Email} {item.Phone} {item.Address} {(isAdminAcct ? "admin" : "")}".ToLowerInvariant();
+
+    var tierBadge = isAdminAcct
+        ? "<span class=\"badge bg-dark text-warning border border-warning\">Admin</span>"
+        : (item.TotalSpent >= 500m
+            ? "<span class=\"badge bg-warning-subtle text-warning-emphasis border border-warning-subtle\">VIP</span>"
+            : (item.TotalOrders >= 2
+                ? "<span class=\"badge bg-success-subtle text-success border border-success-subtle\">Repeat</span>"
+                : "<span class=\"badge bg-light text-secondary border\">Member</span>"));
+
+    var avatarBorder = isAdminAcct ? "border: 2px solid #f59e0b;" : "";
+
+        <div class="card border-0 shadow-sm customer-row-card" data-search="@searchBlob" style="transition: transform 0.12s ease, box-shadow 0.12s ease;">
+        <div class="card-body py-2 px-3 position-relative">
+            <div class="row align-items-center g-2">
+                <!-- Profile Avatar + Name + Contact -->
+                <div class="col-12 col-lg-5 d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                         style="width: 42px; height: 42px; background: linear-gradient(135deg, #0f172a, #334155); font-size: 0.9rem; @avatarBorder">
+                        @initials
+                    </div>
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2">
+                            <a asp-action="Details" asp-route-id="@item.CustomerId" asp-route-returnUrl="@custReturnUrl"
+                               class="fw-bold text-dark text-decoration-none stretched-link text-truncate">@fullName</a>
+                            @Html.Raw(tierBadge)
+                        </div>
+                        <div class="small text-muted text-truncate">
+                            @item.Email
+                            @if (!string.IsNullOrWhiteSpace(item.Phone))
+                            {
+                                <span class="mx-1">&bull;</span><span>@item.Phone</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Address & Member Date -->
+                <div class="col-12 col-md-6 col-lg-3">
+                    <div class="small text-dark text-truncate" title="@item.Address">
+                        @(string.IsNullOrWhiteSpace(item.Address) ? "No address on file" : item.Address)
+                    </div>
+                    <div class="text-muted" style="font-size: 0.75rem;">Joined @item.CreatedAt.ToString("MMM dd, yyyy")</div>
+                </div>
+
+                <!-- Metrics + Quick Actions -->
+                <div class="col-12 col-md-6 col-lg-4 d-flex align-items-center justify-content-lg-end justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3 text-end">
+                        <div>
+                            <div class="text-muted" style="font-size: 0.7rem;">ORDERS</div>
+                            <div class="fw-semibold text-dark small">@item.TotalOrders</div>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size: 0.7rem;">POINTS</div>
+                            <div class="fw-semibold text-primary small">@item.LoyaltyPoints.ToString("N0")</div>
+                        </div>
+                        <div style="min-width: 78px;">
+                            <div class="text-muted" style="font-size: 0.7rem;">TOTAL SPENT</div>
+                            <div class="fw-bold text-success">@item.TotalSpent.ToString("C")</div>
+                        </div>
+                    </div>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="d-flex gap-1 position-relative" style="z-index: 2;">
+                            <a asp-action="Edit" asp-route-id="@item.CustomerId" asp-route-returnUrl="@custReturnUrl" class="btn btn-sm btn-outline-primary py-0 px-2">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.CustomerId" asp-route-returnUrl="@custReturnUrl" class="btn btn-sm btn-outline-danger py-0 px-2">Delete</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+<div id="customerEmptySearch" class="alert alert-light border text-center d-none mt-3">
+    No customers match your search criteria.
+</div>
+
+<style>
+    .customer-row-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 .35rem .9rem rgba(15, 23, 42, .09) !important;
+        background-color: #f8fafc;
+    }
+</style>
+
+<script>
+    function filterCustomers() {
+        const q = (document.getElementById('customerSearch').value || '').trim().toLowerCase();
+        const cards = document.querySelectorAll('.customer-row-card');
+        let shown = 0;
+        cards.forEach(card => {
+            const match = !q || (card.dataset.search || '').includes(q);
+            card.classList.toggle('d-none', !match);
+            if (match) shown++;
+        });
+        document.getElementById('customerVisibleCount').innerText = `Showing ${shown} of ${cards.length} customers`;
+        document.getElementById('customerEmptySearch').classList.toggle('d-none', shown > 0);
+    }
+</script>

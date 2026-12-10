@@ -1,0 +1,11 @@
+@model List<StoreFlow.Library.Shared.DTOs.SaleDto>
+@{ Layout = "_PosLayout"; ViewData["Title"] = "Sales & Receipts"; }
+<div class="d-flex flex-wrap justify-content-between gap-3 mb-4"><div><p class="eyebrow">STORE FLOW / SALES HISTORY</p><h1>Sales &amp; Receipts</h1><p class="text-muted">Look up a receipt to view the sale or start a refund.</p></div><a asp-action="StaffCheckout" class="btn btn-success align-self-start">New staff sale</a></div>
+<section class="pos-panel">
+    <form method="get" class="d-flex gap-2 mb-4"><label for="receipt-search" class="visually-hidden">Receipt number or cashier</label><input name="search" id="receipt-search" value="@ViewData["Search"]" class="form-control" placeholder="Receipt number or cashier name" /><button class="btn btn-dark">Search</button></form>
+    <p class="small text-muted">Latest 200 matching POS sales. Online orders remain in the online store.</p>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Receipt</th><th>Date</th><th>Cashier</th><th>Payment</th><th>Paid</th><th>Refunded</th><th></th></tr></thead><tbody>
+    @foreach (var sale in Model) { <tr><td><a asp-action="Receipt" asp-route-id="@sale.SaleId">@sale.ReceiptNumber</a></td><td>@sale.SaleDate.ToLocalTime().ToString("g")</td><td>@sale.CashierName</td><td>@sale.PaymentMethod</td><td>@sale.Total.ToString("C")</td><td>@sale.RefundedTotal.ToString("C")</td><td><a asp-action="Refund" asp-route-id="@sale.SaleId" class="btn btn-sm btn-outline-secondary">Refund</a></td></tr> }
+    @if (Model.Count == 0) { <tr><td colspan="7" class="text-center py-4 text-muted">No sales found.</td></tr> }
+    </tbody></table></div>
+</section>

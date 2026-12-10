@@ -1,0 +1,9 @@
+@{ Layout = "_PosLayout"; ViewData["Title"] = "Welcome"; }
+<section class="home-hero"><p class="eyebrow">ONE STORE. EVERY WAY TO CHECK OUT.</p><h1>Welcome to<br />StoreFlow.</h1><p class="lead text-muted mt-4">Your store, ready for the next sale.<br />Choose where you want to get started.</p></section>
+<div class="row g-4 mb-5">
+    <div class="col-md-6 col-xl-3"><a class="mode-card" asp-controller="Home" asp-action="Store"><span class="mode-number">01</span><h2 class="h4">Online Store</h2><p>Browse products and deals, fill your cart, and track online orders.</p><span class="mode-link">Browse the store →</span></a></div>
+    <div class="col-md-6 col-xl-3"><a class="mode-card" asp-controller="Sales" asp-action="SelfCheckout"><span class="mode-number">02</span><h2 class="h4">Self-Checkout</h2><p>Scan your items, check your total, and pay by simulated debit or credit card. No account needed.</p><span class="mode-link">Start scanning →</span></a></div>
+    <div class="col-md-6 col-xl-3"><a class="mode-card" asp-controller="Sales" asp-action="StaffCheckout"><span class="mode-number">03</span><h2 class="h4">Staff Checkout</h2><p>Sign in to your register. Process sales, accept cash, and issue receipts.</p><span class="mode-link">Open the register →</span></a></div>
+    <div class="col-md-6 col-xl-3"><a class="mode-card" asp-controller="Home" asp-action="Admin"><span class="mode-number">04</span><h2 class="h4">Administration</h2><p>Review sales and refunds. Administrators also manage staff, products and inventory.</p><span class="mode-link">Manage the store →</span></a></div>
+</div>
+<div class="border-top pt-4 text-muted small">Cashiers sign in with individual accounts. Refunds require manager or administrator approval.</div>

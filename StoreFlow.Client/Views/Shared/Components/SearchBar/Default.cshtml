@@ -1,0 +1,41 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.CategoryDto>
+@{
+    var activeCat = ViewBag.ActiveCategoryId as string ?? string.Empty;
+    var searchTerm = ViewBag.SearchTerm as string ?? string.Empty;
+}
+<form asp-controller="Products" asp-action="Index" method="get" class="d-flex w-100" role="search">
+    <div class="input-group">
+        <select id="navSearchCategorySelect" name="categoryId" class="form-select bg-light text-dark border-0 fw-medium flex-grow-0 flex-shrink-0" style="width: auto; font-size: 0.85rem;" aria-label="Search Department">
+            <option value="">All</option>
+            @foreach (var cat in Model)
+            {
+                <option value="@cat.CategoryId" selected="@(activeCat == cat.CategoryId.ToString())">@cat.Name</option>
+            }
+        </select>
+        <input type="search" name="search" value="@searchTerm" class="form-control border-0" placeholder="Search StoreFlow..." aria-label="Search" />
+        <button type="submit" class="btn fw-bold px-3 border-0" style="background-color: #f59e0b; color: #111827;" title="Search"><svg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg></button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var sel = document.getElementById('navSearchCategorySelect');
+        if (!sel) return;
+        function resizeSelect() {
+            var opt = sel.options[sel.selectedIndex];
+            if (!opt) return;
+            var probe = document.createElement('span');
+            probe.style.visibility = 'hidden';
+            probe.style.position = 'fixed';
+            probe.style.whiteSpace = 'nowrap';
+            probe.style.font = window.getComputedStyle(sel).font;
+            probe.textContent = opt.text;
+            document.body.appendChild(probe);
+            sel.style.width = (probe.getBoundingClientRect().width + 54) + 'px';
+            document.body.removeChild(probe);
+        }
+        sel.addEventListener('change', resizeSelect);
+        resizeSelect();
+    })();
+</script>
+

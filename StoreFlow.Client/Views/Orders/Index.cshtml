@@ -1,0 +1,107 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.OrderDto>
+@{
+    ViewData["Title"] = "My Orders";
+    var orders = Model.OrderByDescending(o => o.OrderDate).ToList();
+    var ordersReturnUrl = Url.Action("Index", "Orders");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="fw-bold mb-0">My Orders</h1>
+        <small class="text-muted">Track shipments, view receipts, and manage returns</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Manage" class="btn btn-sm btn-outline-dark">Manage Store Orders</a>
+        }
+        <a asp-controller="Products" asp-action="Index" class="btn btn-sm btn-primary">Continue Shopping</a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+@if (!orders.Any())
+{
+    <div class="alert alert-light border text-center p-4">
+        <div class="fw-semibold mb-1">You haven't placed any orders yet.</div>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-sm btn-primary mt-2">Browse Catalog</a>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in orders)
+                {
+                    var badgeClass = item.Status switch
+                    {
+                        "Delivered"       => "bg-success-subtle text-success border border-success-subtle",
+                        "Shipped"         => "bg-primary-subtle text-primary border border-primary-subtle",
+                        "Packaging"       => "bg-info-subtle text-info-emphasis border border-info-subtle",
+                        "BackOrder"       => "bg-danger-subtle text-danger border border-danger-subtle",
+                        "ReturnRequested" => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                        "Returned"        => "bg-secondary-subtle text-secondary border border-secondary-subtle",
+                        "Cancelled"       => "bg-dark-subtle text-dark border border-dark-subtle",
+                        _                 => "bg-warning-subtle text-warning-emphasis border border-warning-subtle"
+                    };
+
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.OrderNumber</div>
+                            @if (!string.IsNullOrWhiteSpace(item.ReturnReason))
+                            {
+                                <div class="small text-muted text-truncate" style="max-width: 240px;" title="@item.ReturnReason">
+                                    Reason: @item.ReturnReason
+                                </div>
+                            }
+                        </td>
+                        <td class="text-nowrap">@item.OrderDate.ToString("MMM dd, yyyy")</td>
+                        <td class="text-nowrap">@(string.IsNullOrWhiteSpace(item.CustomerName) ? $"Customer #{item.CustomerId}" : item.CustomerName)</td>
+                        <td>
+                            <div class="fw-bold">@item.TotalAmount.ToString("C")</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">incl. @item.TaxAmount.ToString("C") tax</div>
+                        </td>
+                        <td>
+                            <span class="badge @badgeClass">@item.Status</span>
+                            @if (item.Status == "Returned")
+                            {
+                                <div class="mt-1">
+                                    <span class="badge @(item.IsDefectiveReturn ? "bg-danger text-white" : "bg-success text-white")" style="font-size: 0.65rem;">
+                                        @(item.IsDefectiveReturn ? "Defective" : "Restocked")
+                                    </span>
+                                </div>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@item.OrderId" asp-route-returnUrl="@ordersReturnUrl" class="btn btn-sm btn-outline-secondary">Details</a>
+                            @if (item.Status == "Delivered")
+                            {
+                                <a href="@Url.Action("Details", new { id = item.OrderId, returnUrl = ordersReturnUrl })#return-box" class="btn btn-sm btn-outline-warning text-dark fw-semibold ms-1">Return / Refund</a>
+                            }
+                            else if (item.Status == "Pending" || item.Status == "Packaging")
+                            {
+                                <a asp-action="Delete" asp-route-id="@item.OrderId" asp-route-returnUrl="@ordersReturnUrl" class="btn btn-sm btn-outline-danger ms-1">Cancel</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+

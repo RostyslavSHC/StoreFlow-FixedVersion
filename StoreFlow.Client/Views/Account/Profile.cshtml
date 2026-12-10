@@ -1,0 +1,15 @@
+﻿@model StoreFlow.Client.Controllers.AccountController.ProfileViewModel
+@{ ViewData["Title"] = "My Profile"; }
+<div class="row justify-content-center mt-4"><div class="col-md-6">
+    <h2>My Profile</h2>
+    @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+    <form asp-action="Profile" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="mb-3"><label class="form-label">Email</label><input asp-for="Email" class="form-control" readonly /></div>
+        <div class="mb-3"><label class="form-label">First Name</label><input asp-for="FirstName" class="form-control" required /></div>
+        <div class="mb-3"><label class="form-label">Last Name</label><input asp-for="LastName" class="form-control" required /></div>
+        <div class="mb-3"><label class="form-label">Phone</label><input asp-for="Phone" class="form-control" /></div>
+        <div class="mb-3"><label class="form-label">Shipping Address</label><textarea asp-for="Address" class="form-control" rows="2"></textarea></div>
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+    </form>
+</div></div>

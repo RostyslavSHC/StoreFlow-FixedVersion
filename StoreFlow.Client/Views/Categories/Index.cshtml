@@ -1,0 +1,56 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.CategoryDto>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="fw-bold mb-0">Categories</h1>
+    @if (User.IsInRole("Admin")) { <div class="d-flex gap-2"><a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to Admin Dashboard</a><a asp-action="Create" class="btn btn-sm btn-dark fw-semibold px-3">+ New Category</a></div> }
+</div>
+
+
+
+<div class="row g-4">
+@foreach (var item in Model)
+{
+
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm overflow-hidden">
+            <div class="card-body pb-0">
+                
+                <h5 class="card-title fw-bold">@item.Name</h5>
+                <p class="small mb-0 text-muted">@item.Description</p>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-end">
+                
+                <div class="d-flex gap-2">
+                    <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@item.CategoryId" class="btn btn-sm btn-primary flex-grow-1">Browse Category <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='5' y1='12' x2='19' y2='12'/><polyline points='12 5 19 12 12 19'/></svg></a>
+                    @if (User.IsInRole("Admin")) { <a asp-action="Edit" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-primary">Edit</a> }
+                    @if (User.IsInRole("Admin")) { <a asp-action="Delete" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-danger">Delete</a> }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+</div>
+
+@{
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages  = ViewBag.TotalPages ?? 1;
+    int totalItems  = ViewBag.TotalItems ?? 0;
+    int pageSize    = ViewBag.PageSize ?? 10;
+}
+@if (totalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Showing @(((currentPage - 1) * pageSize) + 1)&ndash;@(Math.Min(currentPage * pageSize, totalItems)) of @totalItems</small>
+        <nav><ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(currentPage <= 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)">Previous</a></li>
+            @for (int p = 1; p <= totalPages; p++)
+            {
+                <li class="page-item @(p == currentPage ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-page="@p">@p</a></li>
+            }
+            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)">Next</a></li>
+        </ul></nav>
+    </div>
+}

@@ -1,0 +1,146 @@
+﻿@model StoreFlow.Library.Shared.DTOs.ProductDto
+@inject StoreFlow.Library.Shared.Interfaces.IDealService DealService
+@{
+    ViewData["Title"] = Model.Name;
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+    var resolvedBack = Url.IsLocalUrl(backUrl) ? backUrl : Url.Action("Index");
+
+    var activeDeals = (await DealService.GetAllAsync()).Where(d => d.IsActive && d.DiscountPercent > 0).ToList();
+    var bestDeal = activeDeals
+        .Where(d => d.ProductId == Model.ProductId || (d.ProductId == null && d.CategoryId == Model.CategoryId) || (d.ProductId == null && d.CategoryId == null))
+        .OrderByDescending(d => d.DiscountPercent)
+        .FirstOrDefault();
+
+    decimal effectivePrice = bestDeal != null
+        ? Math.Round(Model.Price * Math.Max(0m, 1m - (bestDeal.DiscountPercent / 100m)), 2)
+        : Model.Price;
+
+    double pct = Math.Clamp((double)Model.Rating / 5.0 * 100.0, 0, 100);
+    string fiveStars = string.Concat(Enumerable.Repeat("<svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='currentColor' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'/></svg>", 5));
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <!-- bread crumb nav -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a asp-action="Index" class="text-decoration-none">All Products</a></li>
+            @if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+            {
+                <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@Model.CategoryId" class="text-decoration-none">@Model.CategoryName</a></li>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.SubCategoryName))
+            {
+                <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@Model.CategoryId" asp-route-subCategoryId="@Model.SubCategoryId" class="text-decoration-none">@Model.SubCategoryName</a></li>
+            }
+            <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+    <a href="@resolvedBack" class="btn btn-sm btn-outline-secondary"><svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><line x1='19' y1='12' x2='5' y2='12'/><polyline points='12 19 5 12 12 5'/></svg> Back to List</a>
+</div>
+
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show d-flex justify-content-between align-items-center" role="alert">
+        <div><strong>@TempData["Success"]</strong></div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-controller="ShoppingCarts" asp-action="Index" class="btn btn-sm btn-success fw-semibold">View Cart &rarr;</a>
+            <button type="button" class="btn-close position-static" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card-body p-4 p-lg-5">
+        <div class="row g-4 align-items-center">
+            <!-- Left: Large Product Visual Card -->
+            <div class="col-md-5">
+                <div class="border rounded-4 bg-light d-flex flex-column align-items-center justify-content-center p-5 position-relative" style="min-height: 320px;">
+                    @if (bestDeal != null)
+                    {
+                        <span class="badge bg-danger position-absolute top-0 start-0 m-3 px-3 py-2 fs-6">@bestDeal.DiscountPercent.ToString("0")% OFF DEAL</span>
+                    }
+                    <div class="text-secondary mb-3"><svg xmlns='http://w3.org' width='96' height='96' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/><polyline points='3.27 6.96 12 12.01 20.73 6.96'/><line x1='12' y1='22.08' x2='12' y2='12'/></svg></div>
+                    <span class="badge bg-white text-muted border px-3 py-1">@Model.Sku</span>
+                </div>
+            </div>
+
+            <!-- Right: Product Info, Deal Pricing, & Add to Cart -->
+            <div class="col-md-7 d-flex flex-column">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+                    {
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.CategoryName</span>
+                    }
+                    @if (Model.Rating >= 4.5m)
+                    {
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Top Rated</span>
+                    }
+                </div>
+
+                <h2 class="fw-bold mb-2">@Model.Name</h2>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="position-relative d-inline-block lh-1" style="font-size: 1rem;">
+                        <span class="text-secondary opacity-25">@Html.Raw(fiveStars)</span>
+                        <span class="position-absolute top-0 start-0 overflow-hidden text-warning text-nowrap" style="width: @pct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;">@Html.Raw(fiveStars)</span>
+                    </span>
+                    <span class="fw-semibold text-dark">@Model.Rating.ToString("0.0")</span>
+                    <span class="text-muted small">(@Model.ReviewCount.ToString("N0") ratings)</span>
+                </div>
+
+                <hr class="my-2" />
+
+                <div class="my-3">
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="display-6 fw-bold @(bestDeal != null ? "text-danger" : "text-dark")">@effectivePrice.ToString("C")</span>
+                        @if (bestDeal != null)
+                        {
+                            <span class="fs-5 text-muted text-decoration-line-through">@Model.Price.ToString("C")</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">You save @((Model.Price - effectivePrice).ToString("C"))</span>
+                        }
+                    </div>
+                    <div class="small text-muted mt-1">In stock &bull; Eligible for instant POS pickup or delivery</div>
+                </div>
+
+                <p class="text-secondary mb-4">@Model.Description</p>
+                <!-- -/+ buttons for number input field instead of default controls -->
+                <form asp-controller="ShoppingCartItems" asp-action="AddToCart" method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <!-- return back to the previous page -->
+                    <input type="hidden" name="returnUrl" value="@resolvedBack" />
+                    <div class="input-group" style="width: 125px;">
+                        <button type="button" class="btn btn-outline-secondary" onclick="stepQty(this, -1)">-</button>
+                        <input type="number" name="quantity" value="1" min="1" class="form-control text-center fw-semibold" />
+                        <button type="button" class="btn btn-outline-secondary" onclick="stepQty(this, +1)">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg fw-semibold px-4">Add to Cart</button>
+                </form>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="border-top pt-3 mt-2 d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.ProductId" asp-route-returnUrl="@resolvedBack" class="btn btn-sm btn-outline-primary">Edit Product</a>
+                        <a asp-action="Delete" asp-route-id="@Model.ProductId" asp-route-returnUrl="@resolvedBack" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function stepQty(btn, delta) {
+    // -/+ the input box number
+    const input = btn.parentElement.querySelector('input');
+    const next = (parseInt(input.value, 10) || 1) + delta;
+    if (next >= 1) input.value = next;
+}
+</script>

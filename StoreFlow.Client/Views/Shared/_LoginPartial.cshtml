@@ -1,0 +1,89 @@
+﻿@using System.Security.Claims
+@{
+    var email = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "Member";
+    var rawName = email.Contains('@') ? email.Split('@')[0] : email;
+    var displayName = string.IsNullOrWhiteSpace(rawName)
+        ? "Member"
+        : char.ToUpperInvariant(rawName[0]) + rawName.Substring(1);
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? (User.IsInRole("Admin") ? "Admin" : "User");
+
+    // correct routing
+    var path = Context.Request.Path.ToString();
+    var currentUrl = (path.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase) || path.Contains("/Account/Register", StringComparison.OrdinalIgnoreCase))
+        ? null
+        : path + Context.Request.QueryString;
+}
+<ul class="navbar-nav align-items-center gap-3 flex-row text-nowrap">
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <!-- Account Nav Badge Dropdown -->
+    <li class="nav-item dropdown">
+        <a class="nav-link text-white px-2 py-1 lh-sm text-start" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <div style="font-size: 0.72rem; color: #d1d5db;">Hello,</div>
+            <div class="fw-bold d-flex align-items-center gap-1" style="font-size: 0.95rem; color: #fde68a;">
+                <span>@displayName</span>
+                <span style="color: #d1d5db;"><svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><polyline points='6 9 12 15 18 9'/></svg></span>
+            </div>
+        </a>
+        <!-- Account Options  -->
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><span class="dropdown-item-text small text-muted">Signed in as <strong>@email</strong> (@role)</span></li>
+            <li><hr class="dropdown-divider" /></li>
+            <!-- Admin Dash  -->
+            @if (User.IsInRole("Admin"))
+            {
+                <li><a class="dropdown-item fw-bold text-primary" asp-route-admin="true" asp-controller="Home" asp-action="Index"><svg xmlns='http://w3.org' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg> StoreFlow Admin Dashboard</a></li>
+                <li><hr class="dropdown-divider" /></li>
+            }
+            <!-- Profile, Orders, Shopping Cart  -->
+            <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">My Profile</a></li>
+            <li><a class="dropdown-item" asp-controller="Orders" asp-action="Index">Your Orders</a></li>
+            <li><a class="dropdown-item" asp-controller="ShoppingCarts" asp-action="Index">Shopping Cart</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <!-- Logout  -->
+            <li>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="px-2">
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Sign Out</button>
+                </form>
+            </li>
+        </ul>
+    </li>
+    <li class="nav-item d-none d-md-block">
+        <a class="nav-link text-white px-2 py-1 lh-sm text-start" asp-controller="Orders" asp-action="Index">
+            <div class="fw-bold" style="font-size: 0.95rem;">Orders</div>
+            <div style="font-size: 0.72rem; color: #d1d5db;">&amp; Returns</div>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-white px-2 py-1 d-flex align-items-center gap-1 position-relative" asp-controller="ShoppingCarts" asp-action="Index" title="Shopping Cart">
+            <span class="fs-5"><svg xmlns='http://w3.org' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-4px;'><circle cx='9' cy='21' r='1'/><circle cx='20' cy='21' r='1'/><path d='M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6'/></svg></span>
+            <span class="badge rounded-pill fw-bold" style="background-color: #fbbf24; color: #111827; font-size: 0.75rem;">@await Component.InvokeAsync("CartBadge")</span>
+            <span class="fw-bold d-none d-sm-inline" style="font-size: 0.9rem;">Cart</span>
+        </a>
+    </li>
+}
+else
+{
+    <!-- Login  -->
+    <li class="nav-item">
+        <a class="nav-link text-white px-2 py-1 lh-sm text-start" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@currentUrl">
+            <div style="font-size: 0.72rem; color: #d1d5db;">Hello,</div>
+            <div class="fw-bold" style="font-size: 0.95rem;">Sign In</div>
+        </a>
+    </li>
+    <!-- My Orders  -->
+    <li class="nav-item d-none d-md-block">
+        <a class="nav-link text-white px-2 py-1 lh-sm text-start" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Orders")">
+            <div class="fw-bold" style="font-size: 0.95rem;">Orders</div>
+            <div style="font-size: 0.72rem; color: #d1d5db;">&amp; Returns</div>
+        </a>
+    </li>
+    <!-- Register  -->
+    <li class="nav-item">
+        <a class="btn btn-sm fw-bold px-3" style="background-color: #f59e0b; color: #111827;" asp-controller="Account" asp-action="Register">Sign Up</a>
+    </li>
+}
+</ul>
+
+
+

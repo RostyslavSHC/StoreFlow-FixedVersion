@@ -1,0 +1,43 @@
+@model StoreFlow.Library.Shared.DTOs.SaleDto
+@using StoreFlow.Library.Shared.DTOs
+@{
+    Layout = "_PosLayout"; ViewData["Title"] = "Receipt " + Model.ReceiptNumber;
+    bool staff = User.IsInRole("Cashier") || User.IsInRole("Manager") || User.IsInRole("Admin");
+}
+<article class="pos-panel receipt">
+    <div class="d-flex flex-wrap justify-content-between gap-3"><div><p class="eyebrow">STORE FLOW / SALES RECEIPT</p><h1 class="h3">@Model.ReceiptNumber</h1><p class="text-muted">Thank you for shopping with us.</p></div><div class="no-print"><button type="button" onclick="window.print()" class="btn btn-dark">Print / Save PDF</button></div></div>
+    <div class="receipt-meta">
+        <div><span>DATE</span>@Model.SaleDate.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+        <div><span>CHECKOUT</span>@(Model.CheckoutType == CheckoutType.Staff ? "Staff checkout" : "Self-checkout")</div>
+        <div><span>CASHIER</span>@Model.CashierName</div>
+        <div><span>PAYMENT</span>@Model.PaymentMethod (simulation)</div>
+    </div>
+    <div class="table-responsive"><table class="table"><thead><tr><th>Product / SKU</th><th>Qty</th><th>Price</th><th>Discount</th><th>Tax</th><th class="text-end">Total</th></tr></thead><tbody>
+    @foreach (var item in Model.Items)
+    {
+        <tr><td><strong>@item.ProductName</strong><small class="d-block text-muted">@item.Sku @if (!string.IsNullOrEmpty(item.Barcode)) { <span> · @item.Barcode</span> }</small></td><td>@item.Quantity</td><td>@item.UnitPrice.ToString("C")</td><td>@item.DiscountAmount.ToString("C")</td><td>@item.TaxAmount.ToString("C") <small class="text-muted">(@item.TaxRate.ToString("0.##")%)</small></td><td class="text-end">@((item.LineTotal + item.TaxAmount).ToString("C"))</td></tr>
+    }
+    </tbody></table></div>
+    <dl class="summary-lines receipt-totals"><div><dt>Subtotal</dt><dd>@Model.Subtotal.ToString("C")</dd></div><div><dt>Discounts</dt><dd>-@Model.DiscountTotal.ToString("C")</dd></div><div><dt>Tax</dt><dd>@Model.TaxTotal.ToString("C")</dd></div><div class="summary-total"><dt>Total paid</dt><dd>@Model.Total.ToString("C")</dd></div>
+    @if (Model.CashReceived.HasValue) { <div><dt>Cash received</dt><dd>@Model.CashReceived.Value.ToString("C")</dd></div><div><dt>Change given</dt><dd>@Model.ChangeDue?.ToString("C")</dd></div> }
+    @if (Model.RefundedTotal > 0) { <div><dt>Approved refunds</dt><dd>@Model.RefundedTotal.ToString("C")</dd></div><div><dt>Net paid</dt><dd>@((Model.Total - Model.RefundedTotal).ToString("C"))</dd></div> }
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(Model.PromotionCode)) { <p>Promotion: <strong>@Model.PromotionCode</strong></p> }
+    @if (Model.Refunds.Count > 0)
+    {
+        <h2 class="h5 mt-4">Refund history</h2>
+        @foreach (var refund in Model.Refunds.OrderBy(r => r.RequestedAt))
+        {
+            <div class="border-top py-3"><strong>Refund #@refund.RefundId · @refund.Status · @refund.Total.ToString("C")</strong><div>@refund.Reason</div>
+                @foreach (var item in refund.Items) { <div class="small">@item.ProductName × @item.Quantity — @item.Total.ToString("C") (@(item.Restock ? "Restock on approval" : "Do not restock"))</div> }
+                <small class="text-muted">Requested by @refund.RequestedBy on @refund.RequestedAt.ToLocalTime().ToString("g"). @if (refund.ReviewedAt.HasValue) { <span>Reviewed by @refund.ReviewedBy on @refund.ReviewedAt.Value.ToLocalTime().ToString("g").</span> }</small>
+            </div>
+        }
+    }
+    <p class="small text-muted border-top pt-3">All amounts in CAD. Demo receipt: card payments and refunds are simulated; no bank transaction occurs.</p>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a class="btn btn-success" asp-action="@(Model.CheckoutType == CheckoutType.Staff ? "StaffCheckout" : "SelfCheckout")">New sale</a>
+        @if (staff) { <a asp-action="Index" class="btn btn-outline-secondary">Sales history</a><a asp-action="Refund" asp-route-id="@Model.SaleId" class="btn btn-outline-danger">Request refund</a> }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Home</a>
+    </div>
+</article>

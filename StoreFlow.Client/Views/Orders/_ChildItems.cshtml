@@ -1,0 +1,121 @@
+﻿@using StoreFlow.Library.Shared.DTOs
+@{
+    var order   = Model as OrderDto ?? ViewData.Model as OrderDto;
+    var items   = (ViewBag.ChildItems as IEnumerable<OrderItemDto> ?? Enumerable.Empty<OrderItemDto>()).ToList();
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+}
+
+@if (TempData["Success"] != null) { <div class="alert alert-success mt-3">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger mt-3">@TempData["Error"]</div> }
+
+@if (order != null)
+{
+    @if (order.Status == "ReturnRequested")
+    {
+        <div id="return-box" class="alert alert-warning border-warning mt-3">
+            <div class="fw-bold">Return Pending Review</div>
+            <div class="small">Submitted Details: <span class="fw-semibold">@order.ReturnReason</span></div>
+        </div>
+    }
+    else if (order.Status == "Returned")
+    {
+        <div id="return-box" class="alert alert-secondary mt-3">
+            <div class="fw-bold">Order Returned (@order.TotalAmount.ToString("C"))</div>
+            <div class="small">
+                Details: <span class="fw-semibold">@order.ReturnReason</span>
+                @if (order.IsDefectiveReturn)
+                {
+                    <span class="badge bg-danger ms-2">Defective &bull; Quarantined (Not Restocked)</span>
+                }
+                else
+                {
+                    <span class="badge bg-success ms-2">Restocked to Inventory</span>
+                }
+            </div>
+        </div>
+    }
+    else if (order.Status == "Delivered")
+    {
+        <div id="return-box" class="card border-warning shadow-sm mt-3">
+            <div class="card-header bg-warning-subtle fw-bold text-dark">
+                Return Items from This Order
+            </div>
+            <div class="card-body">
+                <form asp-controller="Orders" asp-action="RequestReturn" method="post">
+                    <input type="hidden" name="orderId" value="@order.OrderId" />
+                    <input type="hidden" name="returnUrl" value="@backUrl" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted mb-1">1. Select Item(s) to Return *</label>
+                        <div class="list-group">
+                        @foreach (var line in items)
+                        {
+                            var lineTotal = (line.Quantity * line.UnitPrice) - line.DiscountAmount;
+                            <label class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="checkbox" name="selectedItemIds" value="@line.OrderItemId" checked />
+                                    <span class="fw-semibold">@line.ProductName</span>
+                                    <span class="text-muted small">(Qty: @line.Quantity)</span>
+                                </div>
+                                <span class="fw-semibold">@lineTotal.ToString("C")</span>
+                            </label>
+                        }
+                        </div>
+                    </div>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-muted mb-1">2. Return Reason *</label>
+                            <select name="reasonCategory" class="form-select form-select-sm" required>
+                                <option value="">-- Select a reason --</option>
+                                <option value="Defective / Damaged item">Defective / Damaged item</option>
+                                <option value="Wrong item received">Wrong item received</option>
+                                <option value="Item not as described">Item not as described</option>
+                                <option value="No longer needed">No longer needed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold text-muted mb-1">Additional Details (Optional)</label>
+                            <input type="text" name="customNote" class="form-control form-control-sm" placeholder="Describe the issue..." maxlength="150" />
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold w-100">Submit Return</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
+<h4 class="mt-4">Order Items</h4>
+<div class="card shadow-sm border-0 mt-2">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Product</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Coupon</th>
+                    <th>Discount</th>
+                    <th>Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var line in items)
+            {
+                <tr>
+                    <td class="fw-semibold">@line.ProductName</td>
+                    <td>@line.Quantity</td>
+                    <td>@line.UnitPrice.ToString("C")</td>
+                    <td>@(string.IsNullOrWhiteSpace(line.CouponCode) ? "-" : line.CouponCode)</td>
+                    <td class="text-success">@(line.DiscountAmount > 0 ? $"-{line.DiscountAmount:C}" : "-")</td>
+                    <td class="fw-semibold">@(((line.Quantity * line.UnitPrice) - line.DiscountAmount).ToString("C"))</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+

@@ -1,0 +1,49 @@
+﻿body { background-color: #f6f8fa; }
+.card { border-radius: 0.75rem; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important; }
+.table thead th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6c757d; }
+.overflow-x-auto::-webkit-scrollbar { height: 4px; }
+.overflow-x-auto::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); border-radius: 4px; }
+/* DL-CHROME-START */
+/* Hide native number input up/down arrows for custom +/- quantity steppers */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+/* Refined Admin Pill & Blue-to-Red Hover Gear */
+@keyframes dlSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.dl-spin-gear {
+    color: #38bdf8;
+    transition: color 0.25s ease;
+}
+.dl-spin-gear svg {
+    animation: dlSpin 8s linear infinite;
+    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.7));
+    transition: filter 0.25s ease;
+}
+.dl-admin-pill:hover .dl-spin-gear {
+    color: #f87171;
+}
+.dl-admin-pill:hover .dl-spin-gear svg {
+    animation-duration: 3s;
+    filter: drop-shadow(0 0 6px rgba(248, 113, 113, 0.85));
+}
+.dl-admin-pill {
+    background-color: rgba(251, 191, 36, 0.15);
+    border: 1.5px solid #fbbf24;
+    color: #fde68a;
+    font-size: 0.95rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.dl-admin-pill:hover {
+    background-color: rgba(251, 191, 36, 0.24);
+    border-color: #fde68a;
+    color: #ffffff;
+}
+/* DL-CHROME-END */
+

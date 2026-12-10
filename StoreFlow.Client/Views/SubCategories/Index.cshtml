@@ -1,0 +1,73 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.SubCategoryDto>
+@{
+    ViewData["Title"] = "SubCategories";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="fw-bold mb-0">SubCategories</h1>
+    @if (User.IsInRole("Admin")) { <div class="d-flex gap-2"><a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to Admin Dashboard</a><a asp-action="Create" class="btn btn-sm btn-dark fw-semibold px-3">+ New SubCategory</a></div> }
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+
+<form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-auto">
+        <select name="categoryId" asp-items="ViewBag.Filter_CategoryId" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">-- All Categorys --</option>
+        </select>
+    </div>
+    <div class="col-auto"><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a></div>
+</form>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@Html.DisplayNameFor(model => model.Name)</th>
+                    <th>@Html.DisplayNameFor(model => model.Description)</th>
+                    <th>@Html.DisplayNameFor(model => model.IsActive)</th>
+                    <th>Category</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model) {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.Name)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Description)</td>
+                    <td>@Html.DisplayFor(modelItem => item.IsActive)</td>
+                    <td>@Html.DisplayFor(modelItem => item.CategoryName)</td>
+                    <td class="text-end text-nowrap">
+                        @if (User.IsInRole("Admin")) { <a asp-action="Edit" asp-route-id="@item.SubCategoryId" class="btn btn-sm btn-outline-primary">Edit</a> }
+                        <a asp-action="Details" asp-route-id="@item.SubCategoryId" class="btn btn-sm btn-outline-secondary">Details</a>
+                        @if (User.IsInRole("Admin")) { <a asp-action="Delete" asp-route-id="@item.SubCategoryId" class="btn btn-sm btn-outline-danger">Delete</a> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@{
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages  = ViewBag.TotalPages ?? 1;
+    int totalItems  = ViewBag.TotalItems ?? 0;
+    int pageSize    = ViewBag.PageSize ?? 10;
+}
+@if (totalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Showing @(((currentPage - 1) * pageSize) + 1)&ndash;@(Math.Min(currentPage * pageSize, totalItems)) of @totalItems</small>
+        <nav><ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(currentPage <= 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)">Previous</a></li>
+            @for (int p = 1; p <= totalPages; p++)
+            {
+                <li class="page-item @(p == currentPage ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-page="@p">@p</a></li>
+            }
+            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)">Next</a></li>
+        </ul></nav>
+    </div>
+}

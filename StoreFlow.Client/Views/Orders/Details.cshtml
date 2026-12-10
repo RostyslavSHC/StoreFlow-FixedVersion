@@ -1,0 +1,40 @@
+﻿@model StoreFlow.Library.Shared.DTOs.OrderDto
+@{
+    ViewData["Title"] = "Order Details";
+    var backUrl = Context.Request.Query["returnUrl"].ToString();
+    var resolvedBack = Url.IsLocalUrl(backUrl) ? backUrl : Url.Action("Index");
+}
+<div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Order Details</h3>
+        </div>
+        <div class="card shadow-sm border-0 rounded-4 mb-3">
+            <div class="card-body p-4">
+                <div class="row g-3">
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.OrderNumber)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.OrderNumber)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.OrderDate)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.OrderDate)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.SubTotal)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.SubTotal)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.TaxAmount)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.TaxAmount)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.TotalAmount)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.TotalAmount)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.Status)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.Status)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.ReturnReason)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.ReturnReason)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">@Html.DisplayNameFor(model => model.IsDefectiveReturn)</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.IsDefectiveReturn)</div>
+            <div class="col-sm-4 text-muted small fw-semibold">Customer</div>
+            <div class="col-sm-8">@Html.DisplayFor(model => model.CustomerName)</div>
+                </div>
+            </div>
+        </div>
+        <partial name="_ChildItems" model="Model" optional="true" />
+        <div class="d-flex gap-2 mt-3">@if (User.IsInRole("Admin")) { <a asp-action="Edit" asp-route-id="@Model.OrderId" asp-route-returnUrl="@resolvedBack" class="btn btn-primary px-4">Edit</a> } <a href="@resolvedBack" class="btn btn-outline-secondary">Back to List</a></div>
+    </div>
+</div>
+

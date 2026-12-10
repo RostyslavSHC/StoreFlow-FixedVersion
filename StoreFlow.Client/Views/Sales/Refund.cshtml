@@ -1,0 +1,22 @@
+@model StoreFlow.Client.ViewModels.RefundViewModel
+@{ Layout = "_PosLayout"; ViewData["Title"] = "Request refund"; }
+<div class="mb-4"><p class="eyebrow">STORE FLOW / RETURNS</p><h1>Request a refund</h1><p class="text-muted">Original receipt: <a asp-action="Receipt" asp-route-id="@Model.Sale.SaleId">@Model.Sale.ReceiptNumber</a></p></div>
+<section class="pos-panel">
+    <p>Choose how many units to return. Refunds use the original price, discounts and taxes. Leave the quantity at zero to keep an item.</p>
+    @if (Model.Sale.Refunds.Any(r => r.Status == "Pending")) { <div class="alert alert-warning">This sale has a pending refund. A manager must approve or reject it before another request.</div> }
+    <form asp-action="Refund" asp-route-id="@Model.Sale.SaleId" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Original item</th><th>Purchased</th><th>Already refunded</th><th>Available to return</th><th>Return quantity</th><th>Restock if approved</th></tr></thead><tbody>
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            var item = Model.Sale.Items.FirstOrDefault(s => s.SaleItemId == Model.Items[i].SaleItemId);
+            if (item == null) { continue; }
+            <tr><td>@item.ProductName<small class="d-block text-muted">@item.Sku · Original unit price @item.UnitPrice.ToString("C")</small><input asp-for="Items[i].SaleItemId" type="hidden" /></td><td>@item.Quantity</td><td>@item.RefundedQuantity</td><td>@item.ReturnableQuantity</td><td><input asp-for="Items[i].Quantity" type="number" min="0" max="@item.ReturnableQuantity" class="form-control" aria-label="Return quantity for @item.ProductName" /></td><td><input asp-for="Items[i].Restock" class="form-check-input" aria-label="Restock @item.ProductName" /></td></tr>
+        }
+        </tbody></table></div>
+        <p class="small text-muted">Uncheck restock for damaged or defective items. Approval records the refund against the original payment method (simulation).</p>
+        <label asp-for="Reason" class="form-label">Reason for refund</label><textarea asp-for="Reason" class="form-control mb-3" required maxlength="250" rows="3"></textarea>
+        <button type="submit" class="btn btn-dark" disabled="@(Model.Sale.Refunds.Any(r => r.Status == "Pending"))">Submit for approval</button>
+        <a asp-action="Receipt" asp-route-id="@Model.Sale.SaleId" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</section>

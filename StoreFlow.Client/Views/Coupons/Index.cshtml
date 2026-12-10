@@ -1,0 +1,103 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.CouponDto>
+@{
+    ViewData["Title"] = "Coupons";
+    var list = Model.ToList();
+    int activeCount = list.Count(x => x.IsActive && x.ExpiresAt >= DateTime.UtcNow);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="fw-bold mb-1">Coupons &amp; Promo Codes</h1>
+        <p class="text-muted small mb-0">@activeCount active promo @(activeCount == 1 ? "code" : "codes") ready for checkout</p>
+    </div>
+    @if (User.IsInRole("Admin")) { <div class="d-flex gap-2"><a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to Admin Dashboard</a><a asp-action="Create" class="btn btn-sm btn-dark fw-semibold px-3">+ New Coupon</a></div> }
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+
+@if (!list.Any())
+{
+    <div class="alert alert-info border-0 shadow-sm">No Coupons found.</div>
+}
+else
+{
+    <div class="row g-4">
+    @foreach (var item in list)
+    {
+        bool isExpired = item.ExpiresAt < DateTime.UtcNow;
+        bool isValid   = item.IsActive && !isExpired;
+        string discountBadge = string.Equals(item.DiscountType, "Percent", StringComparison.OrdinalIgnoreCase)
+            ? $"{item.DiscountValue:0.##}% OFF"
+            : $"{item.DiscountValue:C} OFF";
+        string scopeLabel = !string.IsNullOrWhiteSpace(item.ProductName)
+            ? $"Product: {item.ProductName}"
+            : (!string.IsNullOrWhiteSpace(item.CategoryName) ? $"Department: {item.CategoryName}" : "Storewide Eligible Items");
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm position-relative overflow-hidden @(isValid ? "" : "opacity-75")">
+                <div class="p-3 text-white d-flex justify-content-between align-items-center"
+                     style="background: @(isValid ? "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)" : "#64748b");">
+                    <span class="badge bg-light text-dark fw-bold px-3 py-2 fs-6 font-monospace">@item.Code</span>
+                    <span class="fs-5 fw-bold text-warning">@discountBadge</span>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-between" style="border-top: 2px dashed #cbd5e1;">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">@scopeLabel</span>
+                            @if (isValid)
+                            {
+                                <span class="badge bg-success-subtle text-success rounded-pill">Active</span>
+                            }
+                            else if (isExpired)
+                            {
+                                <span class="badge bg-danger-subtle text-danger rounded-pill">Expired</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Inactive</span>
+                            }
+                        </div>
+                        <p class="card-text text-dark fw-medium mb-3">@item.Description</p>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                            <span>Expires: @item.ExpiresAt.ToString("MMM dd, yyyy")</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                    onclick="navigator.clipboard.writeText('@item.Code'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy Code', 1500);">
+                                Copy Code
+                            </button>
+                        </div>
+                        <div class="d-flex gap-2">
+                            @if (User.IsInRole("Admin")) { <a asp-action="Edit" asp-route-id="@item.CouponId" class="btn btn-sm btn-outline-primary">Edit</a> }
+                            @if (User.IsInRole("Admin")) { <a asp-action="Delete" asp-route-id="@item.CouponId" class="btn btn-sm btn-outline-danger">Delete</a> }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    </div>
+}
+
+@{
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages  = ViewBag.TotalPages ?? 1;
+    int totalItems  = ViewBag.TotalItems ?? 0;
+    int pageSize    = ViewBag.PageSize ?? 10;
+}
+@if (totalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Showing @(((currentPage - 1) * pageSize) + 1)&ndash;@(Math.Min(currentPage * pageSize, totalItems)) of @totalItems</small>
+        <nav><ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(currentPage <= 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)">Previous</a></li>
+            @for (int p = 1; p <= totalPages; p++)
+            {
+                <li class="page-item @(p == currentPage ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-page="@p">@p</a></li>
+            }
+            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)">Next</a></li>
+        </ul></nav>
+    </div>
+}

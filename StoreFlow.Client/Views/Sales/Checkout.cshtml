@@ -1,0 +1,64 @@
+@model StoreFlow.Client.ViewModels.CheckoutViewModel
+@using StoreFlow.Library.Shared.DTOs
+@using System.Text.Json
+@{
+    Layout = "_PosLayout";
+    ViewData["Title"] = Model.IsStaffCheckout ? "Staff Checkout" : "Self-Checkout";
+    var action = Model.IsStaffCheckout ? "StaffCheckout" : "SelfCheckout";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div><p class="eyebrow">STORE FLOW / POINT OF SALE</p><h1>@ViewData["Title"]</h1>
+        <p class="text-muted">@(Model.IsStaffCheckout ? "Scan products, collect payment, and complete the sale." : "Scan your items or search for a product to get started.")</p></div>
+    @if (Model.IsStaffCheckout)
+    {
+        <div class="staff-badge"><span class="small text-muted">SIGNED-IN CASHIER</span><strong class="d-block">@(User.FindFirst("display_name")?.Value ?? User.Identity?.Name)</strong>
+            <form asp-controller="Account" asp-action="Logout" method="post"><input type="hidden" name="returnUrl" value="/Sales/StaffCheckout" /><button class="btn btn-link btn-sm px-0" type="submit">Sign out / switch cashier</button></form></div>
+    }
+</div>
+<form asp-action="@action" method="post" id="checkout-form" data-quote-url="@Url.Action("Quote")">
+    <input type="hidden" asp-for="RequestId" />
+    <div asp-validation-summary="All" class="alert alert-danger validation-summary"></div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="pos-panel mb-4">
+                <h2 class="h5">Add products</h2>
+                <label for="product-search" class="form-label">Product name, SKU or barcode</label>
+                <div class="input-group"><input id="product-search" type="search" class="form-control form-control-lg" placeholder="Scan a barcode or start typing..." autocomplete="off" autofocus /><button type="button" id="find-product" class="btn btn-dark">Find / add</button></div>
+                <p class="small text-muted mt-2 mb-0">Press Enter after scanning. An exact SKU or barcode adds the product directly.</p>
+                <div id="search-message" class="small mt-2" role="status"></div>
+                <div id="search-results" class="list-group mt-3"></div>
+            </section>
+            <section class="pos-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Current sale <span id="item-count" class="badge text-bg-light">0 items</span></h2><button type="button" id="clear-cart" class="btn btn-sm btn-outline-secondary">Clear cart</button></div>
+                <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Product</th><th>Price</th><th style="width:110px">Quantity</th><th>Total before tax</th><th></th></tr></thead><tbody id="cart-items"></tbody></table></div>
+                <p id="empty-cart" class="text-center text-muted py-4">Your cart is empty. Add a product above.</p>
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="pos-panel customer-display mb-4">
+                <p class="eyebrow">CUSTOMER DISPLAY</p><h2 class="h5">Sale summary</h2>
+                <label asp-for="PromotionCode" class="form-label mt-2">Promotion code</label>
+                <div class="input-group"><input asp-for="PromotionCode" class="form-control" placeholder="Optional" maxlength="30" /><button type="button" id="apply-promo" class="btn btn-outline-dark">Apply</button></div>
+                <p class="small text-muted mt-2">Automatic deals apply unless you enter a promotion code.</p>
+                <div id="quote-error" class="text-danger mb-2" role="alert"></div>
+                <dl class="summary-lines"><div><dt>Subtotal</dt><dd id="subtotal">$0.00</dd></div><div><dt>Discounts</dt><dd id="discount">$0.00</dd></div><div><dt>Product taxes</dt><dd id="tax">$0.00</dd></div><div class="summary-total"><dt>Total</dt><dd id="total">$0.00</dd></div></dl>
+                <small id="quote-status" class="text-muted" aria-live="polite">Add products to calculate the total.</small>
+            </section>
+            <section class="pos-panel">
+                <h2 class="h5">Payment</h2>
+                <label asp-for="PaymentMethod" class="form-label">Payment method</label>
+                <select asp-for="PaymentMethod" class="form-select mb-3">
+                    @if (Model.IsStaffCheckout) { <option value="0">Cash</option> }
+                    <option value="1">Debit card (simulation)</option><option value="2">Credit card (simulation)</option>
+                </select>
+                <div id="cash-payment"><label asp-for="CashReceived" class="form-label">Cash received ($)</label><input asp-for="CashReceived" class="form-control" type="number" min="0" step="0.01" /><div class="d-flex justify-content-between my-3"><span>Change due</span><strong id="change">$0.00</strong></div></div>
+                <div id="card-payment"><label asp-for="TestCardCode" class="form-label">Test card code</label><input asp-for="TestCardCode" class="form-control" autocomplete="off" maxlength="30" /><p class="small text-muted mt-2">Use <code>TEST1234</code> for approval. Any other code simulates a decline. Do not enter real card details.</p></div>
+                <button id="complete-sale" type="submit" class="btn btn-success btn-lg w-100 mt-2" disabled>Complete sale</button>
+                <p class="small text-muted mt-2 mb-0">Demo payments only. A receipt opens after a successful sale.</p>
+            </section>
+        </div>
+    </div>
+</form>
+<script type="application/json" id="checkout-products">@Html.Raw(JsonSerializer.Serialize(Model.Products, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+<script type="application/json" id="checkout-initial-items">@Html.Raw(JsonSerializer.Serialize(Model.Items, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+@section Scripts { <script src="~/js/checkout.js" asp-append-version="true"></script> }

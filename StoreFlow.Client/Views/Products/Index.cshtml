@@ -1,0 +1,321 @@
+﻿@model IEnumerable<StoreFlow.Library.Shared.DTOs.ProductDto>
+@{
+    var list = Model.ToList();
+    string fiveStars = string.Concat(System.Linq.Enumerable.Repeat("<svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='currentColor' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'/></svg>", 5));
+    int idx = 0;
+
+    var qCatId    = Context.Request.Query["categoryId"].ToString();
+    var qSubCatId = Context.Request.Query["subCategoryId"].ToString();
+    bool qDeals   = string.Equals(Context.Request.Query["dealsOnly"], "true", StringComparison.OrdinalIgnoreCase);
+
+    string? activeCatName = null;
+    string? activeSubName = null;
+
+    if (!string.IsNullOrWhiteSpace(qCatId))
+    {
+        var catList = ViewBag.Categories as System.Collections.IEnumerable;
+        if (catList != null)
+        {
+            foreach (dynamic c in catList)
+            {
+                if (c.CategoryId.ToString() == qCatId) { activeCatName = c.Name; break; }
+            }
+        }
+        activeCatName ??= list.FirstOrDefault()?.CategoryName;
+    }
+
+    if (!string.IsNullOrWhiteSpace(qSubCatId))
+    {
+        var subList = ViewBag.SubCategories as System.Collections.IEnumerable;
+        if (subList != null)
+        {
+            foreach (dynamic s in subList)
+            {
+                if (s.SubCategoryId.ToString() == qSubCatId) { activeSubName = s.Name; break; }
+            }
+        }
+        activeSubName ??= list.FirstOrDefault()?.SubCategoryName;
+    }
+
+    string sectionHeading = !string.IsNullOrWhiteSpace(activeSubName)
+        ? activeSubName
+        : (!string.IsNullOrWhiteSpace(activeCatName)
+            ? (qDeals ? $"{activeCatName} Deals" : activeCatName)
+            : (qDeals ? "All Deals" : "All Products"));
+
+    ViewData["Title"] = sectionHeading;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="fw-bold mb-0">@sectionHeading</h1>
+        <small class="text-muted">Browse catalog with instant price, rating, and sort controls</small>
+    </div>
+    @if (User.IsInRole("Admin")) { <div class="d-flex gap-2"><a asp-controller="Home" asp-action="Index" asp-route-admin="true" class="btn btn-sm btn-outline-secondary">{{IconArrowLeft}} Back to Admin Dashboard</a><a asp-action="Create" class="btn btn-sm btn-dark fw-semibold px-3">+ New Product</a></div> }
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null)   { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small mb-0">
+                    <li class="breadcrumb-item"><a asp-action="Index" class="text-decoration-none">All Products</a></li>
+                    @if (!string.IsNullOrWhiteSpace(activeCatName))
+                    {
+                        if (!string.IsNullOrWhiteSpace(activeSubName) || qDeals)
+                        {
+                            <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@qCatId" class="text-decoration-none">@activeCatName</a></li>
+                        }
+                        else
+                        {
+                            <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">@activeCatName</li>
+                        }
+                    }
+                    @if (!string.IsNullOrWhiteSpace(activeSubName))
+                    {
+                        <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">@activeSubName</li>
+                    }
+                    else if (qDeals)
+                    {
+                        <li class="breadcrumb-item active fw-semibold text-danger" aria-current="page">Deals</li>
+                    }
+                </ol>
+            </nav>
+            <span class="text-muted">&bull;</span>
+            <span class="small text-muted text-nowrap" id="catalogCount">@list.Count items on page</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <select id="catalogSort" class="form-select form-select-sm" style="width: auto;" onchange="applyCatalogFilters()">
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating-desc">Highest Rated</option>
+            </select>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Layout toggle">
+                <button type="button" id="btnGridView" class="btn btn-dark" onclick="setCatalogLayout('grid')">Grid</button>
+                <button type="button" id="btnListView" class="btn btn-outline-dark" onclick="setCatalogLayout('list')">List</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-3">
+        <div class="card border-0 shadow-sm p-3 sticky-top" style="top: 1rem;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-uppercase small text-muted">Refine Results</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="resetCatalogFacets()">Clear</button>
+            </div>
+            <hr class="my-2" />
+            <div class="mb-3">
+                <div class="fw-semibold small mb-2">Price Range</div>
+                <div class="form-check small mb-1">
+                    <input class="form-check-input" type="radio" name="priceFacet" id="pAll" value="all" checked onchange="onPresetPriceChange()">
+                    <label class="form-check-label" for="pAll">All Prices</label>
+                </div>
+                <div class="form-check small mb-1">
+                    <input class="form-check-input" type="radio" name="priceFacet" id="pUnder25" value="0-25" onchange="onPresetPriceChange()">
+                    <label class="form-check-label" for="pUnder25">Under &#36;25</label>
+                </div>
+                <div class="form-check small mb-1">
+                    <input class="form-check-input" type="radio" name="priceFacet" id="p25to100" value="25-100" onchange="onPresetPriceChange()">
+                    <label class="form-check-label" for="p25to100">&#36;25 to &#36;100</label>
+                </div>
+                <div class="form-check small mb-2">
+                    <input class="form-check-input" type="radio" name="priceFacet" id="pOver100" value="100-999999" onchange="onPresetPriceChange()">
+                    <label class="form-check-label" for="pOver100">&#36;100 &amp; Above</label>
+                </div>
+                <div class="pt-2 border-top">
+                    <label class="form-label small text-muted mb-1">Custom Price</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text px-2">&#36;</span>
+                        <input type="number" id="customMinPrice" class="form-control px-1" placeholder="Min" min="0" step="1" onchange="onCustomPriceInput()" />
+                        <input type="number" id="customMaxPrice" class="form-control px-1" placeholder="Max" min="0" step="1" onchange="onCustomPriceInput()" />
+                        <button type="button" class="btn btn-outline-secondary px-2" onclick="onCustomPriceInput()">Go</button>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="fw-semibold small mb-2">Customer Rating</div>
+                <div class="form-check small mb-1">
+                    <input class="form-check-input" type="radio" name="ratingFacet" id="rAll" value="0" checked onchange="applyCatalogFilters()">
+                    <label class="form-check-label" for="rAll">All Ratings</label>
+                </div>
+                <div class="form-check small mb-1">
+                    <input class="form-check-input" type="radio" name="ratingFacet" id="r4" value="4" onchange="applyCatalogFilters()">
+                    <label class="form-check-label" for="r4"><span class="text-warning">@Html.Raw(fiveStars)</span> 4.0 &amp; Up</label>
+                </div>
+                <div class="form-check small">
+                    <input class="form-check-input" type="radio" name="ratingFacet" id="r3" value="3" onchange="applyCatalogFilters()">
+                    <label class="form-check-label" for="r3"><span class="text-warning">@Html.Raw(fiveStars)</span> 3.0 &amp; Up</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-9">
+        <div id="catalogGrid" class="row g-3">
+        @foreach (var item in list)
+        {
+            var starPct = Math.Clamp((double)item.Rating / 5.0 * 100.0, 0, 100);
+            <div class="col-12 col-sm-6 col-md-4 catalog-col"
+                 data-index="@(idx++)"
+                 data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                 data-rating="@item.Rating.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <div class="card h-100 shadow-sm border-0 catalog-card">
+                    <a asp-action="Details" asp-route-id="@item.ProductId" class="text-decoration-none catalog-img-wrap">
+                        <div class="bg-light border-bottom d-flex flex-column align-items-center justify-content-center p-3" style="height: 195px;">
+                            <div class="rounded bg-white border d-flex flex-column align-items-center justify-content-center text-muted" style="width: 185px; height: 160px;">
+                                <span class="fs-2"><svg xmlns='http://w3.org' width='56' height='56' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/><polyline points='3.27 6.96 12 12.01 20.73 6.96'/><line x1='12' y1='22.08' x2='12' y2='12'/></svg></span>
+                                <small class="text-uppercase fw-semibold mt-1">@item.Sku</small>
+                            </div>
+                        </div>
+                    </a>
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <span class="fs-4 fw-bold text-dark">@item.Price.ToString("C")</span>
+                            @if (item.Rating >= 4.5m)
+                            {
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small">Top Rated</span>
+                            }
+                        </div>
+                        <h6 class="card-title mb-1">
+                            <a asp-action="Details" asp-route-id="@item.ProductId" class="text-decoration-none text-dark">@item.Name</a>
+                        </h6>
+                        <div class="small text-muted mb-2">
+                            @item.CategoryName@if (!string.IsNullOrWhiteSpace(item.SubCategoryName)) { <text> <svg xmlns='http://w3.org' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px;'><polyline points='9 18 15 12 9 6'/></svg> @item.SubCategoryName</text> }
+                        </div>
+                        <div class="d-flex align-items-center gap-1 small mb-3">
+                            <span class="position-relative d-inline-block lh-1 text-nowrap" style="color: #cbd5e1; vertical-align: middle;">
+                                <span class="d-inline-block">@Html.Raw(fiveStars)</span>
+                                <span class="position-absolute top-0 start-0 d-inline-block overflow-hidden text-nowrap text-warning" style="width: @(starPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%;">@Html.Raw(fiveStars)</span>
+                            </span>
+                            <span class="fw-semibold">@item.Rating.ToString("0.0")</span>
+                            <span class="text-muted">(@item.ReviewCount.ToString("N0"))</span>
+                        </div>
+                    <form asp-controller="ShoppingCartItems" asp-action="AddToCart" method="post" class="d-flex align-items-center gap-1 mt-auto">
+                        <input type="hidden" name="productId" value="@item.ProductId" />
+                        <div class="input-group input-group-sm" style="width: 96px;">
+                            <button type="button" class="btn btn-outline-secondary" onclick="var i=this.nextElementSibling;if(i.value>1)i.value--;">-</button>
+                            <input type="number" name="quantity" value="1" min="1" class="form-control text-center px-1" />
+                            <button type="button" class="btn btn-outline-secondary" onclick="var i=this.previousElementSibling;i.value++;">+</button>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-success flex-grow-1 fw-semibold">Add to Cart</button>
+                    </form>
+                    </div>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="card-footer bg-transparent border-top-0 d-flex justify-content-end gap-2 pt-0">
+                            <a asp-action="Edit" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        </div>
+        <div id="catalogEmptyMsg" class="alert alert-light border text-center d-none mt-3">
+            No items match the selected price or rating filters on this page.
+        </div>
+        @{
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages  = ViewBag.TotalPages ?? 1;
+    int totalItems  = ViewBag.TotalItems ?? 0;
+    int pageSize    = ViewBag.PageSize ?? 10;
+}
+@if (totalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Showing @(((currentPage - 1) * pageSize) + 1)&ndash;@(Math.Min(currentPage * pageSize, totalItems)) of @totalItems</small>
+        <nav><ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(currentPage <= 1 ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)">Previous</a></li>
+            @for (int p = 1; p <= totalPages; p++)
+            {
+                <li class="page-item @(p == currentPage ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-page="@p">@p</a></li>
+            }
+            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")"><a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)">Next</a></li>
+        </ul></nav>
+    </div>
+}
+    </div>
+</div>
+
+<script>
+    function onPresetPriceChange() {
+        document.getElementById('customMinPrice').value = '';
+        document.getElementById('customMaxPrice').value = '';
+        applyCatalogFilters();
+    }
+
+    function onCustomPriceInput() {
+        document.querySelectorAll('input[name="priceFacet"]').forEach(r => r.checked = false);
+        applyCatalogFilters();
+    }
+
+    function applyCatalogFilters() {
+        const minInput = document.getElementById('customMinPrice').value.trim();
+        const maxInput = document.getElementById('customMaxPrice').value.trim();
+        const priceVal = document.querySelector('input[name="priceFacet"]:checked')?.value || 'all';
+        const minRating = parseFloat(document.querySelector('input[name="ratingFacet"]:checked')?.value || '0');
+        const sortBy = document.getElementById('catalogSort').value;
+        const grid = document.getElementById('catalogGrid');
+        const cols = Array.from(grid.querySelectorAll('.catalog-col'));
+
+        let minP = 0, maxP = Infinity;
+        if (minInput !== '' || maxInput !== '') {
+            if (minInput !== '') minP = parseFloat(minInput);
+            if (maxInput !== '') maxP = parseFloat(maxInput);
+        } else if (priceVal !== 'all') {
+            const parts = priceVal.split('-');
+            minP = parseFloat(parts[0]);
+            maxP = parseFloat(parts[1]);
+        }
+
+        cols.sort((a, b) => {
+            if (sortBy === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+            if (sortBy === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+            if (sortBy === 'rating-desc') return parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating);
+            return parseInt(a.dataset.index) - parseInt(b.dataset.index);
+        });
+
+        let visible = 0;
+        cols.forEach(col => {
+            const p = parseFloat(col.dataset.price);
+            const r = parseFloat(col.dataset.rating);
+            const show = (p >= minP && p <= maxP) && (r >= minRating);
+            col.classList.toggle('d-none', !show);
+            if (show) visible++;
+            grid.appendChild(col);
+        });
+
+        document.getElementById('catalogCount').innerText = visible + ' items on page';
+        document.getElementById('catalogEmptyMsg').classList.toggle('d-none', visible > 0);
+    }
+
+    function resetCatalogFacets() {
+        document.getElementById('pAll').checked = true;
+        document.getElementById('customMinPrice').value = '';
+        document.getElementById('customMaxPrice').value = '';
+        document.getElementById('rAll').checked = true;
+        document.getElementById('catalogSort').value = 'featured';
+        applyCatalogFilters();
+    }
+
+    function setCatalogLayout(mode) {
+        const cols = document.querySelectorAll('.catalog-col');
+        const btnGrid = document.getElementById('btnGridView');
+        const btnList = document.getElementById('btnListView');
+        if (mode === 'list') {
+            cols.forEach(c => { c.className = 'col-12 catalog-col'; });
+            btnList.className = 'btn btn-dark';
+            btnGrid.className = 'btn btn-outline-dark';
+        } else {
+            cols.forEach(c => { c.className = 'col-12 col-sm-6 col-md-4 catalog-col'; });
+            btnGrid.className = 'btn btn-dark';
+            btnList.className = 'btn btn-outline-dark';
+        }
+        applyCatalogFilters();
+    }
+</script>
